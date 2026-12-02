@@ -87,7 +87,7 @@ completed_taxo <- build_taxo(example_comm,example_taxo)
 completed_matrix <- mrca_completion(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6) 
 
 ## computing raw metrics :
-## no need to build taxo or complet community before, it is done inside the function. 
+## no need to build taxo or complete community before, it is done inside the function. 
 test_mrPD <- mrPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
 
 ## computing ses metrics : 
