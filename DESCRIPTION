@@ -1,0 +1,17 @@
+Package: mrPD
+Title: Phylogenetic Diversity of Mixed Resolution Communities
+Version: 0.0.0.9000
+Authors@R: person("Nino", "Molin", email = "nino.molinn@gmail.com",
+                  role = c("aut", "cre"))
+Description: Computes phylogenetic diversity metrics of communities 
+    in which some biological entities could not be assigned
+    to species. The community matrix is completed with representative
+    species of the taxa whose Most Recent Common Ancestor clade 
+    is not covered by the species of the community (Molin et al. 2027).
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.0.0)
+Imports: ape, picante, stats, utils
+Suggests: entropart, Matrix, phyloregion
+Config/roxygen2/version: 8.1.2
+LazyData: true

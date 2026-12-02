@@ -1,0 +1,82 @@
+
+# mrPD
+
+<!-- badges: start -->
+<!-- badges: end -->
+
+mrPD computes phylogenetic diversity metrics from community matrices of mixed
+taxonomic resolution, in which some biological entities (BEs) are assigned to
+species and others only to a taxonomic rank (e.g a genus or a family) or a list
+of candidate species.
+
+Each community is first completed with an algorithm based on the most recent
+common ancestor (MRCA): the representative species of a partially assigned
+taxon is added when no species of the community already belongs to the MRCA
+clade of this taxon. Phylogenetic metrics are then computed on the completed
+communities.
+
+The standardised effect sizes (SES) are estimated against a null model. The
+block of the BEs assigned to species and the block of the partially assigned
+BEs are randomised independently, and each null community is completed with
+the same MRCA-based algorithm. Repeating this procedure yields a null
+distribution of the metric, from which its SES is computed. 
+
+![Overview of the mrPD method](man/figures/mrPD_method.png)
+
+## Installation
+
+You can install the development version of mrPD like so:
+
+``` r
+library(mrPD)
+```
+
+## Dependencies
+
+mrPD requires R (>= 4.0.0) and the packages ape, picante, stats and utils,
+which are installed automatically with mrPD.
+
+Two functions rely on additional packages, which are not installed with mrPD:
+
+* `mrPE()` requires phyloregion and Matrix;
+* `mrHill()` requires entropart.
+
+These packages have many dependencies of their own, which can make their
+installation difficult on some systems. They are therefore optional: all the
+other functions of mrPD work without them. If you need `mrPE()` or `mrHill()`,
+install them with:
+
+``` r
+install.packages(c("phyloregion", "Matrix", "entropart"))
+```
+## Example
+
+The example below shows how to:
+
+* adapt the taxonomy when some BEs are assigned to lists of candidate species
+  rather than to a single taxon (`build_taxo()`);
+* complete the communities with the MRCA completion algorithm
+  (`mrca_completion()`);
+* compute phylogenetic metrics on communities of mixed taxonomic resolution
+  (`mrPD()`, `mrMPD()`, ...);
+* compute their standardised effect sizes (SES) against a null model
+  (`mrsesPD()`, `mrsesMPD()`, `mrsesMNTD()`).
+
+``` r
+library(mrPD)
+## adding complexes to taxonomy : 
+completed_taxo <- build_taxo(example_comm,example_taxo)   
+## completing community matrix. mrca_completion automatically use build_taxo of the taxonomy used, building it before is not required 
+completed_matrix <- mrca_completion(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6) 
+
+## computing raw metrics :
+## no need to build taxo or complet community before, it is done inside the function. 
+test_mrPD <- mrPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
+
+## computing ses metrics : 
+## WARNING: pass the raw community matrix to 'commu_mat', not the completed one.
+## The null model randomises all the partially assigned BEs, whether or not they
+## were added by the completion, before completing each null community.
+test_mrsesPD <- mrsesPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
+```
+
