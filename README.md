@@ -82,7 +82,8 @@ The example below shows how to:
 library(mrPD)
 ## adding complexes to taxonomy : 
 completed_taxo <- build_taxo(example_comm,example_taxo)   
-## completing community matrix. mrca_completion automatically use build_taxo of the taxonomy used, building it before is not required 
+## completing community matrix. mrca_completion automatically use build_taxo on the taxonomy :
+## building it before is not required 
 completed_matrix <- mrca_completion(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6) 
 
 ## computing raw metrics :
