@@ -21,7 +21,7 @@ BEs are randomised independently, and each null community is completed with
 the same MRCA-based algorithm. Repeating this procedure yields a null
 distribution of the metric, from which its SES is computed. 
 
-![Overview of the mrPD method](man/figures/mrPD_method.png)
+![Overview of the mrPD method](man/figures/mrPD_method.jpg)
 
 ## Installation
 
