@@ -91,9 +91,10 @@ completed_matrix <- mrca_completion(example_comm,example_taxo,example_phylo,ultr
 test_mrPD <- mrPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
 
 ## computing ses metrics : 
-## WARNING: pass the raw community matrix to 'commu_mat', not the completed one.
+## WARNING: use the raw community matrix as 'commu_mat', not the completed one.
 ## The null model randomises all the partially assigned BEs, whether or not they
 ## were added by the completion, before completing each null community.
+## It needs every BEs to be accurate. 
 test_mrsesPD <- mrsesPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
 ```
 
