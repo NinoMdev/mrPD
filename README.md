@@ -21,7 +21,23 @@ BEs are randomised independently, and each null community is completed with
 the same MRCA-based algorithm. Repeating this procedure yields a null
 distribution of the metric, from which its SES is computed. 
 
-![Overview of the mrPD method](man/figures/mrPD_method.jpg)
+<br>
+
+<p align="center">
+  <img src="man/figures/mrPD_method.jpg" alt="Overview of the mrPD method" width="85%">
+</p>
+
+<p align="center">
+  <b>Figure 1. Overview of the mrPD method.</b>
+  <em> Overview of the mrPD workflow. The observed community matrix (1), in which BEs
+  are assigned to species, genus, family or complexes of candidate species, is completed
+  by MRCA completion (2) to obtain a completed observed matrix (3) on which mrPD is computed.
+  For mrsesPD (4), null communities are built by randomising independently the BEs assigned
+  to species and the partially assigned BEs (1'), then completed in the same way (2') 
+  to obtain null comunity matrices completed (3') </em>
+</p>
+
+<br>
 
 ## Installation
 
