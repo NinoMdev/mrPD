@@ -15,3 +15,5 @@ Imports: ape, picante, stats, utils
 Suggests: entropart, Matrix, phyloregion
 Config/roxygen2/version: 8.1.2
 LazyData: true
+URL: https://github.com/NinoMdev/mrPD
+BugReports: https://github.com/NinoMdev/mrPD/issues
