@@ -50,7 +50,7 @@ You can install the development version of mrPD from
 remotes::install_github("NinoMdev/mrPD")
 ```
 
-Or directly from CRAN [recommended] :
+Or directly from CRAN [recommended, not yet available] :
 
 ``` r
 install.packages("mrPD")
