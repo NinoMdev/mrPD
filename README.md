@@ -41,7 +41,22 @@ distribution of the metric, from which its SES is computed.
 
 ## Installation
 
-You can install the development version of mrPD like so:
+
+You can install the development version of mrPD from
+[GitHub](https://github.com/NinoMdev/mrPD) with:
+
+``` r
+# install.packages("remotes")
+remotes::install_github("NinoMdev/mrPD")
+```
+
+Or directly from CRAN [recommended] :
+
+``` r
+install.packages("mrPD")
+```
+
+Then load the package with :
 
 ``` r
 library(mrPD)
@@ -94,7 +109,7 @@ test_mrPD <- mrPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-
 ## WARNING: use the raw community matrix as 'commu_mat', not the completed one.
 ## The null model randomises all the partially assigned BEs, whether or not they
 ## were added by the completion, before completing each null community.
-## It needs every BEs to be accurate. 
+## It needs every BEs to be accurate.
 test_mrsesPD <- mrsesPD(example_comm,example_taxo,example_phylo,ultrametric_tol = 10e-6)
 ```
 
