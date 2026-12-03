@@ -48,7 +48,7 @@ ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
     PD   = function(sets) pd_of_sets(sets, pc$ti, include_root),
     MPD  = ,
     MNTD = {
-      dis <- stats::cophenetic(tree_of_tips(pc$tree, U))
+      dis <- tip_distances(pc$tree, U)
       function(sets) mpd_mntd(presence_tips(sets, U, pc$tree, pc$ids), dis, tolower(metric))
     })
 
@@ -105,11 +105,6 @@ ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
 #'   the mean and standard deviation of the null values (\code{null_mean},
 #'   \code{null_sd}). If \code{return_completed = TRUE}, a list with this data
 #'   frame (\code{metrics}) and the completed matrix (\code{completed}).
-#' @section Warning:
-#' \code{commu_mat} must be the raw community matrix, not the output of
-#' \code{\link{mrca_completion}}. The null model randomises all the partially
-#' assigned BEs, including those whose taxon was not added by the completion,
-#' and then completes each null community.
 #' @examples
 #' tree <- ape::read.tree(text = paste0(
 #'   "(((Gobius_niger:1,Gobius_paganellus:1):1,Pomatoschistus_minutus:2):2,",

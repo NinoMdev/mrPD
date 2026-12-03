@@ -44,6 +44,17 @@ presence_tips <- function(sets, U, tree, ids) {
 #' @noRd
 tree_of_tips <- function(tree, U) ape::keep.tip(tree, tree$tip.label[U])
 
+#' Cophenetic distances between a set of tips
+#'
+#' A tree cannot be reduced to a single tip: with fewer than 2 tips, a matrix of
+#' zeros is returned (the metrics then give NA).
+#' @noRd
+tip_distances <- function(tree, U) {
+  lab <- tree$tip.label[U]
+  if (length(U) < 2) return(matrix(0, length(U), length(U), dimnames = list(lab, lab)))
+  stats::cophenetic(tree_of_tips(tree, U))
+}
+
 #' Mean pairwise distance and mean nearest taxon distance of presence rows
 #' @noRd
 mpd_mntd <- function(P, dis, which = c("mpd", "mntd")) {
@@ -155,9 +166,12 @@ need_package <- function(pkg, fun) {
 #' mrMNTD(comm, taxo, tree)
 #' mrPSV(comm, taxo, tree)
 #' mrVPD(comm, taxo, tree, return_completed = TRUE)
+#' \donttest{
+#' # mrPE() and mrHill() need suggested packages, longer to load
 #' if (requireNamespace("phyloregion", quietly = TRUE) &&
 #'     requireNamespace("Matrix", quietly = TRUE)) mrPE(comm, taxo, tree)
 #' if (requireNamespace("entropart", quietly = TRUE)) mrHill(comm, taxo, tree, n_cores = 1)
+#' }
 #' @name raw_metrics
 NULL
 
@@ -177,7 +191,7 @@ mrMPD <- function(commu_mat, taxo_df, tree,
                   return_completed = FALSE) {
   pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
-  dis <- stats::cophenetic(tree_of_tips(pc$tree, U))
+  dis <- tip_distances(pc$tree, U)
   P   <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   metric_result(pc, list(MPD = mpd_mntd(P, dis, "mpd")), return_completed)
 }
@@ -189,7 +203,7 @@ mrMNTD <- function(commu_mat, taxo_df, tree,
                    return_completed = FALSE) {
   pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
-  dis <- stats::cophenetic(tree_of_tips(pc$tree, U))
+  dis <- tip_distances(pc$tree, U)
   P   <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   metric_result(pc, list(MNTD = mpd_mntd(P, dis, "mntd")), return_completed)
 }
@@ -203,9 +217,11 @@ mrPSV <- function(commu_mat, taxo_df, tree,
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   K  <- nrow(P)
-  # psv() needs at least two communities: the first one is duplicated, then dropped
-  psv <- picante::psv(P[c(seq_len(K), 1L), , drop = FALSE], tree_of_tips(pc$tree, U),
-                      compute.var = FALSE)$PSVs[seq_len(K)]
+  # psv() needs at least two communities: the first one is duplicated, then dropped;
+  # with fewer than 2 species in all the communities, PSV is NA
+  psv <- if (length(U) < 2) rep(NA_real_, K) else
+    picante::psv(P[c(seq_len(K), 1L), , drop = FALSE], tree_of_tips(pc$tree, U),
+                 compute.var = FALSE)$PSVs[seq_len(K)]
   metric_result(pc, list(PSV = psv), return_completed)
 }
 
@@ -216,7 +232,7 @@ mrVPD <- function(commu_mat, taxo_df, tree,
                   return_completed = FALSE) {
   pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
-  dis <- stats::cophenetic(tree_of_tips(pc$tree, U))
+  dis <- tip_distances(pc$tree, U)
   lab <- pc$tree$tip.label
   vpd <- vapply(pc$sets, function(s) {
     if (length(s) < 3) return(NA_real_)
