@@ -1,8 +1,8 @@
 Package: mrPD
 Title: Phylogenetic Diversity of Mixed Resolution Communities
 Version: 0.0.0.9000
-Authors@R: person("Nino", "Molin", email = "nino.molinn@gmail.com",
-                  role = c("aut", "cre"))
+Authors@R: c(person("Nino", "Molin", email = "nino.molinn@gmail.com",
+                  role = c("aut", "cre")),person("David", "Mouillot", role = "ths"))
 Description: Computes phylogenetic diversity metrics of communities in which some biological entities could not be assigned to species. The community matrix is completed with representative species of the taxa whose Most Recent Common Ancestor clade is not covered by the species of the community (article in preparation).
 License: GPL-3
 Encoding: UTF-8
