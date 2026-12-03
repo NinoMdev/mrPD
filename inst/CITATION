@@ -1,7 +1,7 @@
 bibentry(
   bibtype = "Manual",
   title   = "mrPD: Phylogenetic Diversity of Mixed-Resolution Community Data",
-  author  = person("Nino", "Molin"),person("Prénom", "Nom"),
+  author  = c(person("Nino", "Molin"),person("David", "Mouillot")),
   year    = "2026",
   note    = paste("R package version", meta$Version),
   url     = "https://github.com/NinoMdev/mrPD"

@@ -1,0 +1,111 @@
+# ---- build_taxo() ---------------------------------------------------------------
+
+test_that("a matrix without list of candidate species is left unchanged", {
+  res <- build_taxo(comm_species, taxo_test, verbose = FALSE)
+  expect_identical(res$commu_mat, comm_species)
+  expect_equal(nrow(res$taxo), nrow(taxo_test))
+  expect_equal(nrow(res$complexes), 0)
+})
+
+test_that("a list of candidate species becomes a complex of the taxonomy", {
+  comm <- one_comm("Aphia_minuta", "complex_Gobius_niger_Sparus_aurata")
+  res  <- build_taxo(comm, taxo_test, verbose = FALSE)
+  expect_identical(colnames(res$commu_mat), c("Aphia_minuta", "complex_01"))
+  rows <- res$taxo[res$taxo$genus %in% "complex_01", ]
+  expect_setequal(rows$species, c("Gobius_niger", "Sparus_aurata"))
+  expect_true(all(is.na(rows$family)) && all(is.na(rows$order)))
+  expect_false(res$complexes$in_taxo)
+})
+
+test_that("the same list in another order gives one complex, columns merged", {
+  comm <- one_comm("complex_Gobius_niger_Sparus_aurata",
+                   "complex_Sparus_aurata_Gobius_niger")
+  res  <- build_taxo(comm, taxo_test, verbose = FALSE)
+  expect_identical(colnames(res$commu_mat), "complex_01")
+  expect_equal(sum(res$taxo$genus %in% "complex_01"), 2)
+  expect_identical(unique(res$complexes$complex), "complex_01")
+})
+
+test_that("a complex already in the taxonomy is reused, not added again", {
+  tx <- rbind(taxo_test,
+              data.frame(species = c("Sparus_aurata", "Gobius_niger"),
+                         genus = "complex_05", family = NA, order = NA))
+  comm <- one_comm("complex_Gobius_niger_Sparus_aurata")
+  res  <- build_taxo(comm, tx, verbose = FALSE)
+  expect_identical(colnames(res$commu_mat), "complex_05")
+  expect_equal(nrow(res$taxo), nrow(tx))
+  expect_true(res$complexes$in_taxo)
+})
+
+test_that("new complexes are numbered after the complexes of the taxonomy", {
+  tx <- rbind(taxo_test,
+              data.frame(species = c("Aphia_minuta", "Dentex_dentex"),
+                         genus = "complex_03", family = NA, order = NA))
+  comm <- one_comm("complex_Gobius_niger_Sparus_aurata")
+  res  <- build_taxo(comm, tx, verbose = FALSE)
+  expect_identical(colnames(res$commu_mat), "complex_04")
+})
+
+test_that("build_taxo() reports the added and reused complexes", {
+  tx <- rbind(taxo_test,
+              data.frame(species = c("Sparus_aurata", "Gobius_niger"),
+                         genus = "complex_01", family = NA, order = NA))
+  comm <- one_comm("complex_Gobius_niger_Sparus_aurata",
+                   "complex_Aphia_minuta_Dentex_dentex")
+  msg <- testthat::capture_messages(build_taxo(comm, tx))
+  expect_match(msg, "taxonomy incremented by 1 complexes", all = FALSE)
+  expect_match(msg, "out of 2 complexes in community matrix, 1 were added, 1 were already present",
+               all = FALSE)
+})
+
+test_that("a list of candidate species with an identifier gives an error", {
+  comm <- one_comm("complex_01_Gobius_niger_Sparus_aurata")
+  expect_error(build_taxo(comm, taxo_test), "must not carry a complex identifier")
+})
+
+test_that("a taxonomy without the required columns gives an error", {
+  expect_error(build_taxo(comm_species, taxo_test[, -2]), "misses the columns")
+})
+
+# ---- Checks of the inputs (through mrca_completion()) ------------------------------
+
+test_that("invalid community matrices give an error", {
+  comm <- comm_species
+  comm[1, 1] <- NA
+  expect_error(mrca_completion(comm, taxo_test, tree_test), "contains NA")
+  comm <- comm_species
+  comm[1, 1] <- -1
+  expect_error(mrca_completion(comm, taxo_test, tree_test), "negative values")
+  comm <- comm_species
+  rownames(comm) <- NULL
+  expect_error(mrca_completion(comm, taxo_test, tree_test), "needs row names")
+  comm <- as.data.frame(comm_species)
+  comm$Gobius_niger <- "a"
+  expect_error(mrca_completion(comm, taxo_test, tree_test), "must be numeric")
+})
+
+test_that("invalid trees give an error or a warning", {
+  tr <- tree_test
+  tr$tip.label[2] <- tr$tip.label[1]
+  expect_error(mrca_completion(comm_species, taxo_test, tr), "Duplicated species")
+  expect_error(mrca_completion(comm_species, taxo_test, ape::unroot(tree_test)),
+               "must be rooted")
+  tr <- tree_test
+  tr$edge.length[1] <- tr$edge.length[1] + 0.5
+  expect_warning(mrca_completion(comm_species, taxo_test, tr, verbose = FALSE),
+                 "not ultrametric")
+})
+
+test_that("species with several families in the taxonomy give an error", {
+  tx <- taxo_test
+  tx$family[tx$species == "Gobius_niger"] <- "Sparidae"
+  tx <- rbind(tx, taxo_test[taxo_test$species == "Gobius_niger", ])
+  expect_error(mrca_completion(comm_species, tx, tree_test), "several families or orders")
+})
+
+test_that("names with spaces are harmonised", {
+  tr <- tree_test
+  tr$tip.label <- sub("_", " ", tr$tip.label)
+  res <- mrca_completion(comm_species, taxo_test, tr, verbose = FALSE)
+  expect_equal(res$counts$n_spec, unname(rowSums(comm_species)))
+})
