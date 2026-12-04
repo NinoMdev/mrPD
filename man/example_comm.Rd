@@ -14,9 +14,8 @@ An integer matrix with 50 rows (communities) and one column per BE
     \item{\code{family_Family}}{BE assigned to family;}
     \item{\code{complex_Genus_species1_Genus_species2_...}}{BE assigned
       to a complex of candidate species. The complexes are not in
-      \code{\link{example_taxo}}: they are added to the taxonomy from these
-      names, and numbered, by \code{\link{build_taxo}}, called by
-      \code{\link{mrca_completion}}.}
+      \code{\link{example_taxo}}: they are added to the taxonomy by \code{\link{build_taxo}},
+     called by \code{\link{mrca_completion}}.}
   }
 }
 \source{
@@ -27,12 +26,12 @@ Simulated as described in the article introducing mrPD (in
 example_comm
 }
 \description{
-Presence / absence of biological entities (BEs) in 50 simulated
+Presence / absence of biological entities (\link[=mrPD_glossary]{BEs}) in 50 simulated
 communities typical of the coastal Mediterranean Sea (CMS) monitored by
 environmental DNA metabarcoding with the Tele01 marker (Valentini et al.
 2016). BEs are assigned to species, genus, family or to a complex of
 candidate species. The simulation of the communities is described in the
-article introducing mrPD (in preparation); the 8 complexes of candidate
+article introducing mrPD (in preparation); the 7 complexes of candidate
 species are those detected by Mace et al. (2026).
 }
 \examples{

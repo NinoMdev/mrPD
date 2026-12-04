@@ -100,15 +100,15 @@ check_taxo <- function(taxo_df, tree, verbose = TRUE) {
   tax
 }
 
-#' Build complexes from biological entities assigned to lists of candidate species
+#' Adapt taxonomy to the observed community matrix data by extending it with \link[=mrPD_glossary]{Complexes of candidates species}
 #'
-#' Some biological entities (BEs) cannot be assigned to a single species but to a
-#' list of candidate species. Such BEs are named
+#' Some \link[=mrPD_glossary]{biological entities (BEs)} cannot be assigned to a single species or to a taxonomic rank, but to a
+#' list of candidate species. Such BEs have to be named
 #' \code{complex_Genus_species1_Genus_species2_...} in the community matrix.
-#' For each distinct list of species (in any order), \code{build_taxo()}:
+#' For each distinct list of species, \code{build_taxo()}:
 #' \itemize{
-#'   \item uses the identifier of the complex of \code{taxo_df} made of exactly
-#'     the same species, if there is one;
+#'   \item if a complex with exactly the same species is already defined in \code{taxo_df},
+#'    keeps its identifier and adds nothing to the taxonomy;
 #'   \item otherwise gives the list a new identifier \code{complex_XX}, numbered
 #'     after the complexes already present in \code{taxo_df}, and adds one row
 #'     per candidate species to the taxonomy (\code{species} = the candidate
@@ -136,7 +136,7 @@ check_taxo <- function(taxo_df, tree, verbose = TRUE) {
 #'   \describe{
 #'     \item{commu_mat}{the community matrix, with the BEs of species lists
 #'       renamed \code{complex_XX} (and merged if they share the same list);}
-#'     \item{taxo}{the taxonomy (columns species, genus, family, order) with the
+#'     \item{taxo}{the taxonomy dataframe (columns species, genus, family, order) with the
 #'       rows of the new complexes;}
 #'     \item{complexes}{a data frame giving, for each BE of a species list, its
 #'       complex identifier, its candidate species and whether the complex was

@@ -157,9 +157,12 @@ mrMPD(comm, taxo, tree)
 mrMNTD(comm, taxo, tree)
 mrPSV(comm, taxo, tree)
 mrVPD(comm, taxo, tree, return_completed = TRUE)
+\donttest{
+# mrPE() and mrHill() need suggested packages, longer to load
 if (requireNamespace("phyloregion", quietly = TRUE) &&
     requireNamespace("Matrix", quietly = TRUE)) mrPE(comm, taxo, tree)
 if (requireNamespace("entropart", quietly = TRUE)) mrHill(comm, taxo, tree, n_cores = 1)
+}
 }
 \references{
 Chao, A., Chiu, C.-H. and Jost, L. (2010) Phylogenetic diversity measures based

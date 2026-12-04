@@ -7,10 +7,10 @@
 \format{
 A data frame with one row per species and 4 columns:
   \describe{
-    \item{species}{species name, \code{Genus_species};}
-    \item{genus}{genus;}
-    \item{family}{family;}
-    \item{order}{order.}
+    \item{species}{species name, format \code{Genus_species};}
+    \item{genus}{genus of the species;}
+    \item{family}{family of the species;}
+    \item{order}{order of the species.}
   }
 }
 \source{
@@ -21,8 +21,7 @@ Taxonomy of the Mediterranean data set of the article introducing
 example_taxo
 }
 \description{
-Taxonomy of the Mediterranean ray-finned fish (Actinopteri) and
-cartilaginous fish (Chondrichthyes) species of \code{\link{example_phylo}},
+Taxonomy of the Mediterranean ray-finned fish (Actinopteri) species of \code{\link{example_phylo}},
 used with \code{\link{example_comm}}.
 }
 \examples{

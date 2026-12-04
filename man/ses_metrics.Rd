@@ -97,14 +97,6 @@ null community is then completed by MRCA completion, and the metric computed.
 SES = (observed - mean of the null values) / standard deviation of the null
 values. Use \code{\link{set.seed}} beforehand for reproducible results.
 }
-\section{Warning}{
-
-\code{commu_mat} must be the raw community matrix, not the output of
-\code{\link{mrca_completion}}. The null model randomises all the partially
-assigned BEs, including those whose taxon was not added by the completion,
-and then completes each null community.
-}
-
 \examples{
 tree <- ape::read.tree(text = paste0(
   "(((Gobius_niger:1,Gobius_paganellus:1):1,Pomatoschistus_minutus:2):2,",

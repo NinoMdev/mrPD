@@ -113,15 +113,17 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 
 #' MRCA completion of a community matrix
 #'
-#' Completes each community with the biological entities (BEs) that could not be
+#' Generate a \link[=mrPD_glossary]{completed community matrix} from the observed 
+#' community matrix, the taxonomy and the phylogeny. 
+#' Completes each community with the \link[=mrPD_glossary]{biological entities} (BEs) that could not be
 #' assigned to species. For each community, the taxa of its partially assigned
 #' BEs (genus, family or complex of candidate species) are taken from the
-#' smallest MRCA clade to the largest (ties: genus, then family). The
-#' representative species of a taxon is added to the community if no species of
+#' smallest \link[=mrPD_glossary]{MRCA clade} to the largest (ties: genus, then family). The
+#' \link[=mrPD_glossary]{representative species} of a taxon is added to the community if no species of
 #' the community, assigned to species or already added, belongs to the clade of
 #' the most recent common ancestor (MRCA) of the taxon.
 #'
-#' BE names give the assignment: \code{Genus_species} (assigned to species),
+#' BE names in the community matrix give the assignment: \code{Genus_species} (assigned to species),
 #' \code{genus_Genus}, \code{family_Family}, \code{complex_XX} (complex defined
 #' in \code{taxo_df}) or \code{complex_Genus_species1_Genus_species2_...} (list
 #' of candidate species, see \code{\link{build_taxo}}). A suffix may follow,
@@ -130,15 +132,15 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' and reported in \code{unused}. Several BEs assigned to the same species or
 #' taxon in a community count once.
 #'
-#' The representative species of a taxon is its first species in \code{taxo_df}.
-#' The tree should be ultrametric, so that the phylogenetic diversity added by a
-#' taxon does not depend on its representative species.
+#' By convention, the representative species of a taxon is its first species in \code{taxo_df}.
+#' With an ultrametric tree, the metrics computed on a community do not depend on
+#' the representative species, except phylogenetic endemism (PE), which depends 
+#' on the branches shared between communities.
 #'
 #' @param commu_mat Matrix or data frame of communities (rows) x BEs (columns),
 #'   abundances or presence / absence, with community and BE names.
 #' @param taxo_df Data frame with columns \code{species}, \code{genus},
-#'   \code{family} and \code{order}. A species belonging to a complex has a
-#'   second row with \code{genus} = \code{complex_XX}.
+#'   \code{family} and \code{order}.
 #' @param tree Rooted tree of class \code{phylo}, with branch lengths and
 #'   species as tip labels.
 #' @param ultrametric_tol Tolerance used to check that the tree is ultrametric
@@ -148,16 +150,16 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' @return A list with elements:
 #'   \describe{
 #'     \item{matrix}{integer matrix of communities x completed BEs (0 / 1):
-#'       species assigned to species (named \code{Genus_species}) and added
-#'       taxa (named \code{genus_Genus}, \code{family_Family} or
+#'       BEs assigned to species (named \code{Genus_species}) and added
+#'       BEs (named \code{genus_Genus}, \code{family_Family} or
 #'       \code{complex_XX}); only the BEs present in at least one community
 #'       are kept;}
-#'     \item{added}{list giving, for each community, the taxa whose
+#'     \item{added}{list giving, for each community, the BEs whose
 #'       representative species was added;}
 #'     \item{counts}{data frame with, for each community: \code{spec_tot}
-#'       (species assigned to species + partially assigned taxa), \code{n_spec}
-#'       (species assigned to species), \code{n_added_spec} (taxa added by the
-#'       completion) and \code{n_not_added_spec} (partially assigned taxa not
+#'       (BEs assigned to species + partially assigned BEs), \code{n_spec}
+#'       (BEs assigned to species), \code{n_added_spec} (BEs added by the
+#'       completion) and \code{n_not_added_spec} (partially assigned BEs not
 #'       added, their MRCA clade being already covered);}
 #'     \item{unused}{data frame of the BEs not used, with the reason;}
 #'     \item{complexes}{data frame of the complexes created from lists of

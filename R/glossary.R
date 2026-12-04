@@ -6,12 +6,11 @@
 #'   \item{Biological entity (BE)}{Unit of the community matrix: an OTU, MOTU,
 #'     ASV, or any other unit assigned to a taxon or a list of species. BEs
 #'     typically result from eDNA metabarcoding (OTUs, OTUs or ASVs) or from 
-#'     automated identification by deep learning classifiers.More generally, 
+#'     automated identification by deep learning classifiers. More generally, 
 #'     a BE is any unit produced by a biodiversity monitoring method whose 
 #'     identification may remain uncertain at species level.}
 #'   \item{Completed community matrix}{Community matrix obtained after MRCA
-#'     completion (communities x completed BEs, presence / absence). It
-#'     contains the BEs assigned to species, named \code{Genus_species}, and
+#'     completion. It contains the BEs assigned to species, named \code{Genus_species}, and
 #'     the partially assigned BEs whose representative species was added,
 #'     named after their taxon (\code{genus_Genus}, \code{family_Family} or
 #'     \code{complex_XX}). Partially assigned BEs whose MRCA clade was already
@@ -60,5 +59,5 @@
 #'     partially assigned taxon.}
 #' }
 #' @seealso \code{\link{mrca_completion}}, \code{\link{build_taxo}}
-#' @name mrpd_glossary
+#' @name mrPD_glossary
 NULL
