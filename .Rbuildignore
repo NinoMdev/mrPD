@@ -3,3 +3,9 @@
 ^mrPD\.Rproj$
 ^LICENSE\.md$
 ^manual$
+^\.Rhistory$
+^\.RData$
+^data-raw$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^\.github$
