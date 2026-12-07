@@ -82,8 +82,7 @@ mrHill(
 abundances or presence / absence, with community and BE names.}
 
 \item{taxo_df}{Data frame with columns \code{species}, \code{genus},
-\code{family} and \code{order}. A species belonging to a complex has a
-second row with \code{genus} = \code{complex_XX}.}
+\code{family} and \code{order}.}
 
 \item{tree}{Rooted tree of class \code{phylo}, with branch lengths and
 species as tip labels.}
@@ -102,9 +101,8 @@ is also returned (see \code{\link{mrca_completion}}).}
 
 \item{q}{Numeric vector, orders of the Hill numbers.}
 
-\item{n_cores}{Number of cores used internally by \pkg{entropart} (option
-\code{mc.cores}, set during the computation only; 1 on Windows). The default
-is the one of \pkg{entropart}.}
+\item{n_cores}{Number of cores used internally by \pkg{entropart}. Default
+is 2, like entropart.}
 }
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
@@ -112,14 +110,17 @@ If \code{return_completed = FALSE}, a data frame with one row per
   \code{n_added_spec}, \code{n_not_added_spec} (see
   \code{\link{mrca_completion}}) and the metric (\code{PD}, \code{MPD},
   \code{MNTD}, \code{PSV}, \code{VPD}, \code{PE}, or one column
-  \code{Hill_q<q>} per order). If \code{return_completed = TRUE}, a list with
-  this data frame (\code{metrics}) and the completed matrix (\code{completed}).
+  \code{Hill_q} per order). If \code{return_completed = TRUE}, a list with
+  this data frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
 }
 \description{
-These functions complete the community matrix with \code{\link{mrca_completion}}
+These functions complete the taxonomy using \code{\link{build_taxo}},
+complete the community matrix with \code{\link{mrca_completion}}
 and compute a phylogenetic metric for each completed community (species
-assigned to species and representative species of the added taxa), in
-presence / absence:
+assigned to species and \link[mrPD_glossary]{representative species} of the 
+added \link[mrPD_glossary]{BEs}), in presence / absence:
+}
+\details{
 \describe{
   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
   \item{\code{mrMPD()}}{mean pairwise distance (\code{\link[picante]{mpd}});}
@@ -133,7 +134,7 @@ presence / absence:
     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 }
 MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
-otherwise). A community with a single species gets Hill numbers of 1.
+otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al, 2010).
 \code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
 \code{mrHill()} the package \pkg{entropart}.
 }
@@ -168,4 +169,7 @@ if (requireNamespace("entropart", quietly = TRUE)) mrHill(comm, taxo, tree, n_co
 Chao, A., Chiu, C.-H. and Jost, L. (2010) Phylogenetic diversity measures based
 on Hill numbers. Philosophical Transactions of the Royal Society B 365,
 3599-3609.
+Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
+integrating phylogenies and ecology. Bioinformatics 26, 1463-1464.
+\doi{10.1093/bioinformatics/btq166}
 }

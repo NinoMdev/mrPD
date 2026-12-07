@@ -6,7 +6,7 @@
 \description{
 All the functions of mrPD take the same three objects as input: a community
 matrix, a taxonomy and a phylogenetic tree. The community matrix gives which
-biological entities (BEs) are present in each community, and how each BE was
+\link[=mrPD_glossary]{biological entities} (BEs) are present in each community, and how each BE was
 assigned (to a species, a genus, a family or a list of candidate species).
 The taxonomy gives the species of each taxon, and the tree their
 phylogenetic relationships. The three objects are linked by species names,
@@ -25,15 +25,14 @@ no \code{NA}. The name of each column gives the assignment of the BE:
   \item{\code{complex_Genus_species1_Genus_species2_...}}{BE assigned to a
     list of candidate species, turned into a complex of the taxonomy by
     \code{\link{build_taxo}};}
-  \item{\code{complex_XX}}{BE assigned to a complex already defined in the
+  \item{\code{complex_XX}}{BE assigned to the complex XX; already defined in the
     taxonomy.}
 }
-A suffix may follow these names, separated by an underscore (e.g.
-\code{genus_Gobius_BE12}), except for lists of candidate species. BEs
-assigned to order (\code{order_Order}), species absent from the tree and
-taxa absent from the taxonomy are not used; they are reported by
+Species absent from the tree and taxa absent from the taxonomy are not used; they are reported by
 \code{\link{mrca_completion}}. Several BEs of a community assigned to the
-same species or taxon count once.
+same species or taxon count once. For BEs assigned to BE (and not a complex of species),
+only BEs assigned to the taxonomic level defined by taxo_lvl are used (default : taxo_lvl = c("genus",family"))
+
 
 This matrix must be the raw community matrix, not the completed community
 matrix returned by \code{\link{mrca_completion}}: every function completes
@@ -54,8 +53,8 @@ traditional taxonomy, and once in each complex it belongs to. Complexes
 given as lists of candidate species in the community matrix do not need to
 be in the taxonomy: \code{\link{build_taxo}} adds them.
 
-The representative species of a taxon, added to a community by the MRCA
-completion, is its first species in the taxonomy.
+The \link[=mrPD_glossary]{representative species} of a taxon, added to a community by the link[=mrPD_glossary]{MRCA completion},
+is its first species in the taxonomy.
 }
 
 \section{Phylogenetic tree (\code{tree})}{
@@ -63,9 +62,8 @@ completion, is its first species in the taxonomy.
 A rooted tree of class \code{phylo} (see \code{\link[ape]{read.tree}}), with
 branch lengths and unique tip labels \code{Genus_species}. It should be
 ultrametric (a dated tree), so that the phylogenetic diversity added by a
-partially assigned BE does not depend on its representative species;
-\code{\link{mrHill}} requires it. Species of the taxonomy absent from the
-tree are ignored.
+partially assigned BE does not depend on its representative species.
+Species of the taxonomy absent from the tree are ignored.
 }
 
 \section{Names}{

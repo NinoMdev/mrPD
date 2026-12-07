@@ -46,8 +46,7 @@ mrsesMNTD(
 abundances or presence / absence, with community and BE names.}
 
 \item{taxo_df}{Data frame with columns \code{species}, \code{genus},
-\code{family} and \code{order}. A species belonging to a complex has a
-second row with \code{genus} = \code{complex_XX}.}
+\code{family} and \code{order}.}
 
 \item{tree}{Rooted tree of class \code{phylo}, with branch lengths and
 species as tip labels.}
