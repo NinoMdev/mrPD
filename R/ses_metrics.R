@@ -35,10 +35,10 @@ block_lists <- function(B, cols) {
 #' community is completed by MRCA completion.
 #' @param metric "PD", "MPD" or "MNTD".
 #' @noRd
-ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
+ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_iterations,
                        include_root, ultrametric_tol, verbose, return_completed) {
   if (!is.numeric(n_sim) || n_sim < 2) stop("'n_sim' must be a number >= 2.", call. = FALSE)
-  pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   K   <- length(pc$ids)
   sp_all <- sort(unique(unlist(pc$sp_tips)))
   tx_all <- sort(unique(unlist(pc$cand)))
@@ -86,7 +86,8 @@ ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
 #'   \item{\code{mrsesMNTD()}}{mean nearest taxon distance.}
 #' }
 #' Null model: the block of the species assigned to species (communities x
-#' species) and the block of the partially assigned taxa (communities x taxa) are
+#' species) and the block of the partially assigned taxa (communities x taxa,
+#' only the levels of \code{taxo_lvl}) are
 #' randomised independently with the independent swap algorithm
 #' (\code{randomizeMatrix} of \code{picante}), which keeps the number of species and
 #' of partially assigned BEs of each community and the frequency of each BE. Each
@@ -137,27 +138,33 @@ NULL
 
 #' @rdname ses_metrics
 #' @export
-mrsesPD <- function(commu_mat, taxo_df, tree, n_sim = 999, swap_iterations = 2000,
+mrsesPD <- function(commu_mat, taxo_df, tree,
+                    taxo_lvl = c("genus", "family", "complex"),
+                    n_sim = 999, swap_iterations = 2000,
                     include_root = TRUE, ultrametric_tol = .Machine$double.eps^0.5,
                     verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, "PD", n_sim, swap_iterations, include_root,
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PD", n_sim, swap_iterations, include_root,
              ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
-mrsesMPD <- function(commu_mat, taxo_df, tree, n_sim = 999, swap_iterations = 2000,
+mrsesMPD <- function(commu_mat, taxo_df, tree,
+                     taxo_lvl = c("genus", "family", "complex"),
+                     n_sim = 999, swap_iterations = 2000,
                      ultrametric_tol = .Machine$double.eps^0.5,
                      verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, "MPD", n_sim, swap_iterations, TRUE,
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MPD", n_sim, swap_iterations, TRUE,
              ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
-mrsesMNTD <- function(commu_mat, taxo_df, tree, n_sim = 999, swap_iterations = 2000,
+mrsesMNTD <- function(commu_mat, taxo_df, tree,
+                      taxo_lvl = c("genus", "family", "complex"),
+                      n_sim = 999, swap_iterations = 2000,
                       ultrametric_tol = .Machine$double.eps^0.5,
                       verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, "MNTD", n_sim, swap_iterations, TRUE,
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MNTD", n_sim, swap_iterations, TRUE,
              ultrametric_tol, verbose, return_completed)
 }

@@ -89,3 +89,14 @@ test_that("invalid n_sim gives an error", {
   expect_error(mrsesPD(comm_mixed, taxo_test, tree_test, n_sim = 1, verbose = FALSE),
                "n_sim")
 })
+
+test_that("the null model only uses the BEs of the levels of taxo_lvl", {
+  keep <- !grepl("^(family|complex)_", colnames(comm_mixed))
+  set.seed(8)
+  a <- mrsesPD(comm_mixed, taxo_test, tree_test, taxo_lvl = "genus", n_sim = n_sim,
+               swap_iterations = n_swap, verbose = FALSE)
+  set.seed(8)
+  b <- mrsesPD(comm_mixed[, keep], taxo_test, tree_test, n_sim = n_sim,
+               swap_iterations = n_swap, verbose = FALSE)
+  expect_equal(a, b)
+})

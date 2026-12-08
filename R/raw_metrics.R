@@ -108,8 +108,8 @@ need_package <- function(pkg, fun) {
 #' These functions complete the taxonomy using \code{\link{build_taxo}},
 #' complete the community matrix with \code{\link{mrca_completion}}
 #' and compute a phylogenetic metric for each \link[=mrPD_glossary]{completed community} (species
-#' assigned to species and \link[mrPD_glossary]{representative species} of the 
-#' added \link[mrPD_glossary]{BEs}), in presence / absence:
+#' assigned to species and \link[=mrPD_glossary]{representative species} of the 
+#' added \link[=mrPD_glossary]{BEs}), in presence / absence:
 #' 
 #' \describe{
 #'   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
@@ -180,19 +180,22 @@ NULL
 
 #' @rdname raw_metrics
 #' @export
-mrPD <- function(commu_mat, taxo_df, tree, include_root = TRUE,
+mrPD <- function(commu_mat, taxo_df, tree,
+                 taxo_lvl = c("genus", "family", "complex"),
+                 include_root = TRUE,
                  ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                  return_completed = FALSE) {
-  pc <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   metric_result(pc, list(PD = pd_of_sets(pc$sets, pc$ti, include_root)), return_completed)
 }
 
 #' @rdname raw_metrics
 #' @export
 mrMPD <- function(commu_mat, taxo_df, tree,
+                  taxo_lvl = c("genus", "family", "complex"),
                   ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                   return_completed = FALSE) {
-  pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
   dis <- tip_distances(pc$tree, U)
   P   <- presence_tips(pc$sets, U, pc$tree, pc$ids)
@@ -202,9 +205,10 @@ mrMPD <- function(commu_mat, taxo_df, tree,
 #' @rdname raw_metrics
 #' @export
 mrMNTD <- function(commu_mat, taxo_df, tree,
+                   taxo_lvl = c("genus", "family", "complex"),
                    ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                    return_completed = FALSE) {
-  pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
   dis <- tip_distances(pc$tree, U)
   P   <- presence_tips(pc$sets, U, pc$tree, pc$ids)
@@ -214,9 +218,10 @@ mrMNTD <- function(commu_mat, taxo_df, tree,
 #' @rdname raw_metrics
 #' @export
 mrPSV <- function(commu_mat, taxo_df, tree,
+                  taxo_lvl = c("genus", "family", "complex"),
                   ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                   return_completed = FALSE) {
-  pc <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   K  <- nrow(P)
@@ -231,9 +236,10 @@ mrPSV <- function(commu_mat, taxo_df, tree,
 #' @rdname raw_metrics
 #' @export
 mrVPD <- function(commu_mat, taxo_df, tree,
+                  taxo_lvl = c("genus", "family", "complex"),
                   ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                   return_completed = FALSE) {
-  pc  <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U   <- sort(unique(unlist(pc$sets)))
   dis <- tip_distances(pc$tree, U)
   lab <- pc$tree$tip.label
@@ -248,11 +254,12 @@ mrVPD <- function(commu_mat, taxo_df, tree,
 #' @rdname raw_metrics
 #' @export
 mrPE <- function(commu_mat, taxo_df, tree,
+                 taxo_lvl = c("genus", "family", "complex"),
                  ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                  return_completed = FALSE) {
   need_package("phyloregion", "mrPE")
   need_package("Matrix", "mrPE")
-  pc <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   pe <- phyloregion::phylo_endemism(Matrix::Matrix(P, sparse = TRUE), pc$tree)
@@ -261,13 +268,15 @@ mrPE <- function(commu_mat, taxo_df, tree,
 
 #' @rdname raw_metrics
 #' @export
-mrHill <- function(commu_mat, taxo_df, tree, q = c(1, 2),
+mrHill <- function(commu_mat, taxo_df, tree,
+                   taxo_lvl = c("genus", "family", "complex"),
+                   q = c(1, 2),
                    n_cores = getOption("mc.cores", 2L),
                    ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                    return_completed = FALSE) {
   need_package("entropart", "mrHill")
   if (!is.numeric(q) || !length(q)) stop("'q' must be a numeric vector.", call. = FALSE)
-  pc <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   pp <- entropart::Preprocess.Tree(make_ultrametric(pc$tree, ultrametric_tol))
 
   # cores used internally by entropart (parallel::mclapply), during this call only

@@ -109,3 +109,9 @@ test_that("names with spaces are harmonised", {
   res <- mrca_completion(comm_species, taxo_test, tr, verbose = FALSE)
   expect_equal(res$counts$n_spec, unname(rowSums(comm_species)))
 })
+
+test_that("invalid taxo_lvl gives an error", {
+  for (bad in list("species", character(0), NA_character_, 1, c("genus", "class")))
+    expect_error(mrca_completion(comm_species, taxo_test, tree_test, taxo_lvl = bad,
+                                 verbose = FALSE), "taxo_lvl")
+})

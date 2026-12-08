@@ -94,3 +94,17 @@ test_that("metrics needing several species give NA for small communities", {
   expect_true(is.na(mrPSV(comm, taxo_test, tree_test, verbose = FALSE)$PSV))
   expect_equal(mrPD(comm, taxo_test, tree_test, verbose = FALSE)$PD, 8)
 })
+
+test_that("metrics use the BEs of the levels of taxo_lvl", {
+  # order_Gobiiformes is completed with Gobius_niger, its first species in taxo_test
+  comm <- one_comm("Sparus_aurata", "Dentex_dentex", "order_Gobiiformes")
+  expect_equal(mrPD(comm, taxo_test, tree_test, verbose = FALSE)$PD,
+               picante::pd(one_comm("Sparus_aurata", "Dentex_dentex"), tree_test)$PD)
+  expect_equal(mrPD(comm, taxo_test, tree_test,
+                    taxo_lvl = c("genus", "family", "order", "complex"), verbose = FALSE)$PD,
+               picante::pd(one_comm("Sparus_aurata", "Dentex_dentex", "Gobius_niger"),
+                           tree_test)$PD)
+  keep <- !grepl("^(family|complex)_", colnames(comm_mixed))
+  expect_equal(mrMPD(comm_mixed, taxo_test, tree_test, taxo_lvl = "genus", verbose = FALSE),
+               mrMPD(comm_mixed[, keep], taxo_test, tree_test, verbose = FALSE))
+})

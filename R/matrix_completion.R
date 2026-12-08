@@ -84,7 +84,8 @@ completion_counts <- function(sp_tips, cand, added, ids) {
 #'   taxa of each community, the completion, the counts, the unused BEs and the
 #'   complexes.
 #' @noRd
-prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbose) {
+prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose) {
+  taxo_lvl <- check_taxo_lvl(taxo_lvl)
   bt   <- build_taxo(commu_mat, taxo_df, verbose = verbose)   # complexes given as species lists
   pres <- check_commu(bt$commu_mat)                           # communities x BEs, TRUE / FALSE
   tree <- check_tree(tree, ultrametric_tol)
@@ -92,7 +93,7 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 
   ti   <- index_tree(tree)
   taxa <- index_taxa(tax, tree$tip.label, ti)
-  pb   <- parse_bes(colnames(pres), tree, taxa)
+  pb   <- parse_bes(colnames(pres), tree, taxa, taxo_lvl)
   if (nrow(pb$unused) && verbose)
     message(nrow(pb$unused), " BEs not used (see $unused).")
 
@@ -117,21 +118,25 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' community matrix, the taxonomy and the phylogeny. 
 #' Completes each community with the \link[=mrPD_glossary]{biological entities} (BEs) that could not be
 #' assigned to species. For each community, the taxa of its partially assigned
-#' BEs (genus, family or complex of candidate species) are taken from the
-#' smallest \link[=mrPD_glossary]{MRCA clade} to the largest (ties: genus, then family). The
+#' BEs (genus, family, order or complex of candidate species, depending on
+#' \code{taxo_lvl}) are taken from the smallest \link[=mrPD_glossary]{MRCA clade}
+#' to the largest (ties: genus and complex, then family, then order). The
 #' \link[=mrPD_glossary]{representative species} of a taxon is added to the community if no species of
 #' the community, assigned to species or already added, belongs to the clade of
 #' the most recent common ancestor (MRCA) of the taxon (see method in in preparation article).
 #'
 #' BE names in the community matrix give the assignment: \code{Genus_species} (assigned to species),
-#' \code{genus_Genus}, \code{family_Family}, \code{complex_XX} (\link[=mrPD_glossary]{complex} defined
-#' in \code{taxo_df}) or 
+#' \code{genus_Genus}, \code{family_Family}, \code{order_Order},
+#' \code{complex_XX} (\link[=mrPD_glossary]{complex} defined
+#' in \code{taxo_df}) or
 #' \code{complex_Genus_species1_Genus_species2_...} (\link[=mrPD_glossary]{list
 #' of candidate species}, see \code{\link{build_taxo}}). A suffix may follow,
-#' separated by an underscore, except for lists of candidate species. BEs
-#' assigned to order, species absent from the tree and unknown taxa are not used
-#' and reported in \code{unused}. Several BEs assigned to the same species or
-#' taxon in a community count once.
+#' separated by an underscore, except for lists of candidate species. Only the
+#' partially assigned BEs whose level is in \code{taxo_lvl} are used (by
+#' default genus, family and complexes, not order). BEs of the other levels,
+#' species absent from the tree and unknown taxa are not used and reported in
+#' \code{unused}. Several BEs assigned to the same species or taxon in a
+#' community count once.
 #'
 #' By convention, the representative species of a taxon is its first species in \code{taxo_df}.
 #' With an ultrametric tree, the metrics computed on a community do not depend on
@@ -144,6 +149,14 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #'   \code{family} and \code{order}. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param tree Rooted tree of class \code{phylo}, with branch lengths and
 #'   species as tip labels. See \link[=mrPD_input_format]{the input format page} for details.
+#' @param taxo_lvl Character vector, levels of the partially assigned BEs used
+#'   by the completion, among \code{"genus"} (\code{genus_Genus}),
+#'   \code{"family"} (\code{family_Family}), \code{"order"}
+#'   (\code{order_Order}) and \code{"complex"} (complexes of candidate species,
+#'   \code{complex_...}). Default: \code{c("genus", "family", "complex")}; BEs
+#'   assigned to order are then not used. Add \code{"order"} to use them, or give
+#'   e.g. \code{"genus"} to use only the BEs assigned to genus. The BEs of the
+#'   other levels are reported in \code{unused}.
 #' @param ultrametric_tol Tolerance used to check that the tree is ultrametric
 #'   (see \code{\link[ape]{is.ultrametric}}); a warning is given if it is not.
 #' @param verbose Logical. If \code{TRUE}, messages report ignored species and
@@ -152,8 +165,8 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #'   \describe{
 #'     \item{matrix}{integer matrix of communities, containing :
 #'       BEs assigned to species (named \code{Genus_species}) and added
-#'       BEs (named \code{genus_Genus}, \code{family_Family} or
-#'       \code{complex_XX}); only the BEs present in at least one community
+#'       BEs (named \code{genus_Genus}, \code{family_Family},
+#'       \code{order_Order} or \code{complex_XX}); only the BEs present in at least one community
 #'       are kept;}
 #'     \item{added}{list giving, for each community, the BEs whose
 #'       representative species was added;}
@@ -185,8 +198,9 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' res$counts
 #' @export
 mrca_completion <- function(commu_mat, taxo_df, tree,
+                            taxo_lvl = c("genus", "family", "complex"),
                             ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE) {
-  pc <- prepare_completion(commu_mat, taxo_df, tree, ultrametric_tol, verbose)
+  pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   list(matrix    = completed_matrix(pc$sp_tips, pc$added, pc$tree, pc$taxa, pc$ids),
        added     = stats::setNames(lapply(pc$added, function(a) pc$taxa$label[a]), pc$ids),
        counts    = pc$counts,

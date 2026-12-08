@@ -5,6 +5,22 @@
 # Taxonomic levels used to index the taxa, from the lowest to the highest
 pdna_levels <- c("genus", "family", "order")
 
+# Possible values of the argument taxo_lvl: prefixes of the partially assigned BEs
+taxo_lvl_values <- c("genus", "family", "order", "complex")
+
+#' Check the argument taxo_lvl
+#'
+#' @param taxo_lvl Character vector, subset of \code{taxo_lvl_values}.
+#' @return The unique values of \code{taxo_lvl}.
+#' @noRd
+check_taxo_lvl <- function(taxo_lvl) {
+  if (!is.character(taxo_lvl) || !length(taxo_lvl) || anyNA(taxo_lvl) ||
+      !all(taxo_lvl %in% taxo_lvl_values))
+    stop("'taxo_lvl' must be a non-empty subset of c(\"genus\", \"family\", ",
+         "\"order\", \"complex\").", call. = FALSE)
+  unique(taxo_lvl)
+}
+
 #' Harmonise species and taxon names
 #'
 #' Trims leading and trailing spaces and replaces inner spaces by underscores.
@@ -313,14 +329,17 @@ index_taxa <- function(tax, tip_names, ti) {
 #' Parse the names of the biological entities (BEs)
 #'
 #' Species BEs (no prefix) give a tip of the tree; genus_, complex_ (treated as
-#' a genus) and family_ BEs give a global taxon id. order_ BEs, species absent
-#' from the tree and unknown taxa are reported as unused.
+#' a genus), family_ and order_ BEs give a global taxon id if their prefix is in
+#' taxo_lvl. BEs whose prefix is not in taxo_lvl, species absent from the tree
+#' and unknown taxa are reported as unused.
 #' @param be BE names.
 #' @param tree Checked tree.
 #' @param taxa Output of \code{index_taxa}.
+#' @param taxo_lvl Checked prefixes of the partially assigned BEs to use (see
+#'   \code{check_taxo_lvl}).
 #' @return List with sp_tip, gid and unused (data frame).
 #' @noRd
-parse_bes <- function(be, tree, taxa) {
+parse_bes <- function(be, tree, taxa, taxo_lvl) {
   has_rank <- grepl("^(genus|family|complex|order)_", be)
   prefix   <- ifelse(has_rank, sub("_.*$", "", be), "spec")
   rest     <- ifelse(has_rank, sub("^[^_]+_", "", be), sub("^spec_", "", be))
@@ -331,13 +350,14 @@ parse_bes <- function(be, tree, taxa) {
   name     <- normalize_name(name)
 
   sp_tip <- ifelse(prefix == "spec", match(name, tree$tip.label), NA_integer_)
-  rank   <- c(genus = "genus", complex = "genus", family = "family")[prefix]
+  rank   <- c(genus = "genus", complex = "genus", family = "family", order = "order")[prefix]
+  used   <- prefix %in% taxo_lvl                             # partially assigned BEs kept
   gid    <- rep(NA_integer_, length(be))
-  for (rk in c("genus", "family")) {
-    w <- which(rank == rk)
+  for (rk in pdna_levels) {
+    w <- which(rank == rk & used)
     gid[w] <- taxa$offset[[rk]] + match(name[w], taxa$names[[rk]])
   }
-  why <- ifelse(prefix == "order", "order BE (not used)",
+  why <- ifelse(prefix != "spec" & !used, paste0(prefix, " BE (not in taxo_lvl)"),
          ifelse(prefix == "spec" & is.na(sp_tip), "species not in the tree",
          ifelse(prefix != "spec" & is.na(gid), "taxon not in taxo_df or tree", NA)))
   list(sp_tip = sp_tip, gid = gid,

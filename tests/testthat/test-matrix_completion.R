@@ -83,3 +83,46 @@ test_that("abundances are used as presence / absence", {
   expect_equal(mrca_completion(ab, taxo_test, tree_test, verbose = FALSE)$matrix,
                mrca_completion(comm_mixed, taxo_test, tree_test, verbose = FALSE)$matrix)
 })
+
+# ---- taxo_lvl ------------------------------------------------------------------
+
+test_that("BEs assigned to order are used only if 'order' is in taxo_lvl", {
+  comm <- one_comm("Sparus_aurata", "order_Gobiiformes")
+  res  <- mrca_completion(comm, taxo_test, tree_test, verbose = FALSE)
+  expect_identical(res$unused$be, "order_Gobiiformes")
+  expect_equal(res$counts$n_added_spec, 0)
+  res  <- mrca_completion(comm, taxo_test, tree_test,
+                          taxo_lvl = c("genus", "family", "order", "complex"),
+                          verbose = FALSE)
+  expect_equal(nrow(res$unused), 0)
+  expect_equal(res$counts$n_added_spec, 1)
+  expect_identical(res$added$s1, "Gobiiformes")
+  expect_true("order_Gobiiformes" %in% colnames(res$matrix))
+})
+
+test_that("taxo_lvl = 'genus' only uses the BEs assigned to genus", {
+  res <- mrca_completion(one_comm("Sparus_aurata", "genus_Gobius", "family_Gobiidae",
+                                  "complex_Aphia_minuta_Dentex_dentex"),
+                         taxo_test, tree_test, taxo_lvl = "genus", verbose = FALSE)
+  expect_setequal(res$unused$be, c("family_Gobiidae", "complex_01"))
+  expect_true(all(grepl("not in taxo_lvl", res$unused$reason)))
+  expect_identical(res$added$s1, "Gobius")
+  expect_equal(res$counts$spec_tot, 2)
+})
+
+test_that("complexes are used only if 'complex' is in taxo_lvl", {
+  comm <- one_comm("Sparus_aurata", "complex_Gobius_niger_Gobius_paganellus")
+  res  <- mrca_completion(comm, taxo_test, tree_test, taxo_lvl = c("genus", "family"),
+                          verbose = FALSE)
+  expect_identical(res$unused$be, "complex_01")
+  expect_equal(res$counts$n_added_spec, 0)
+  expect_equal(res$counts$spec_tot, 1)
+})
+
+test_that("excluding a level gives the same result as removing its BEs", {
+  keep <- !grepl("^(family|complex)_", colnames(comm_mixed))
+  expect_equal(mrca_completion(comm_mixed, taxo_test, tree_test, taxo_lvl = "genus",
+                               verbose = FALSE)$counts,
+               mrca_completion(comm_mixed[, keep], taxo_test, tree_test,
+                               verbose = FALSE)$counts)
+})

@@ -25,8 +25,11 @@
 #' }
 #' Species absent from the tree and taxa absent from the taxonomy are not used; they are reported by
 #' \code{\link{mrca_completion}}. Several BEs of a community assigned to the
-#' same species or taxon count once. For BEs assigned to taxonomic level (and not a complex of species),
-#' only taxonomic level defined by taxo_lvl are used (default : taxo_lvl = c("genus",family"))
+#' same species or taxon count once. Only the partially assigned BEs whose level is in the argument
+#' \code{taxo_lvl} of the functions are used (by default genus, family and
+#' complexes; add \code{"order"} to use \code{order_Order}). BEs of the other
+#' levels, species absent from the tree and taxa absent from the taxonomy are
+#' not used; they are reported by \code{\link{mrca_completion}}.
 #' 
 #'
 #' This matrix must be the raw community matrix, not the completed community
