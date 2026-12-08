@@ -8,10 +8,10 @@ build_taxo(commu_mat, taxo_df, verbose = TRUE)
 }
 \arguments{
 \item{commu_mat}{Matrix or data frame of communities (rows) x BEs (columns),
-with BE names as column names.}
+with BE names as column names. See \link[=mrPD_input_format]{the input format page} for details.}
 
 \item{taxo_df}{Data frame with columns \code{species}, \code{genus},
-\code{family} and \code{order}.}
+\code{family} and \code{order}. See \link[=mrPD_input_format]{the input format page} for details.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages give the number of
 complexes added to the taxonomy and of complexes already present in it.}

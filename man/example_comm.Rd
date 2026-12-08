@@ -6,7 +6,7 @@
 \title{Example community matrix}
 \format{
 An integer matrix with 50 rows (communities) and one column per BE
-  present in at least one community (1: present, 0: absent). Column names
+  present in at least one community (1: present, 0: absent). Column names format
   give the assignment of each BE:
   \describe{
     \item{\code{Genus_species}}{BE assigned to species;}

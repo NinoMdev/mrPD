@@ -79,17 +79,17 @@ ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
 #' These functions complete the community matrix with \code{\link{mrca_completion}},
 #' compute a phylogenetic metric for each completed community (see
 #' \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-#' null model:
+#' null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \code{picante}(kembel et al, 2010):
 #' \describe{
 #'   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
-#'   \item{\code{mrsesMPD()}}{mean pairwise distance (\code{\link[picante]{mpd}});}
-#'   \item{\code{mrsesMNTD()}}{mean nearest taxon distance (\code{\link[picante]{mntd}}).}
+#'   \item{\code{mrsesMPD()}}{mean pairwise distance;}
+#'   \item{\code{mrsesMNTD()}}{mean nearest taxon distance.}
 #' }
 #' Null model: the block of the species assigned to species (communities x
 #' species) and the block of the partially assigned taxa (communities x taxa) are
 #' randomised independently with the independent swap algorithm
-#' (\code{\link[picante]{randomizeMatrix}}), which keeps the number of species and
-#' of taxa of each community and the frequency of each species and taxon. Each
+#' (\code{randomizeMatrix} of \code{picante}), which keeps the number of species and
+#' of partially assigned BEs of each community and the frequency of each BE. Each
 #' null community is then completed by MRCA completion, and the metric computed.
 #' SES = (observed - mean of the null values) / standard deviation of the null
 #' values. Use \code{\link{set.seed}} beforehand for reproducible results.
@@ -104,7 +104,14 @@ ses_metric <- function(commu_mat, taxo_df, tree, metric, n_sim, swap_iterations,
 #'   \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}), and
 #'   the mean and standard deviation of the null values (\code{null_mean},
 #'   \code{null_sd}). If \code{return_completed = TRUE}, a list with this data
-#'   frame (\code{metrics}) and the completed matrix (\code{completed}).
+#'   frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
+#' @references
+#' Gotelli, N.J. (2000) Null model analysis of species co-occurrence patterns.
+#' Ecology 81, 2606-2621.
+#'
+#' Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
+#' integrating phylogenies and ecology. Bioinformatics 26, 1463-1464.
+#' \doi{10.1093/bioinformatics/btq166}
 #' @examples
 #' tree <- ape::read.tree(text = paste0(
 #'   "(((Gobius_niger:1,Gobius_paganellus:1):1,Pomatoschistus_minutus:2):2,",

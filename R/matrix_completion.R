@@ -121,12 +121,13 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' smallest \link[=mrPD_glossary]{MRCA clade} to the largest (ties: genus, then family). The
 #' \link[=mrPD_glossary]{representative species} of a taxon is added to the community if no species of
 #' the community, assigned to species or already added, belongs to the clade of
-#' the most recent common ancestor (MRCA) of the taxon.
+#' the most recent common ancestor (MRCA) of the taxon (see method in in preparation article).
 #'
 #' BE names in the community matrix give the assignment: \code{Genus_species} (assigned to species),
-#' \code{genus_Genus}, \code{family_Family}, \code{complex_XX} (complex defined
-#' in \code{taxo_df}) or \code{complex_Genus_species1_Genus_species2_...} (list
-#' of candidate species, see \code{\link{build_taxo}}). A suffix may follow,
+#' \code{genus_Genus}, \code{family_Family}, \code{complex_XX} (\link[=mrPD_glossary]{complex} defined
+#' in \code{taxo_df}) or 
+#' \code{complex_Genus_species1_Genus_species2_...} (\link[=mrPD_glossary]{list
+#' of candidate species}, see \code{\link{build_taxo}}). A suffix may follow,
 #' separated by an underscore, except for lists of candidate species. BEs
 #' assigned to order, species absent from the tree and unknown taxa are not used
 #' and reported in \code{unused}. Several BEs assigned to the same species or
@@ -138,18 +139,18 @@ prepare_completion <- function(commu_mat, taxo_df, tree, ultrametric_tol, verbos
 #' on the branches shared between communities.
 #'
 #' @param commu_mat Matrix or data frame of communities (rows) x BEs (columns),
-#'   abundances or presence / absence, with community and BE names.
+#'   abundances or presence / absence, with community and BE names. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param taxo_df Data frame with columns \code{species}, \code{genus},
-#'   \code{family} and \code{order}.
+#'   \code{family} and \code{order}. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param tree Rooted tree of class \code{phylo}, with branch lengths and
-#'   species as tip labels.
+#'   species as tip labels. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param ultrametric_tol Tolerance used to check that the tree is ultrametric
 #'   (see \code{\link[ape]{is.ultrametric}}); a warning is given if it is not.
 #' @param verbose Logical. If \code{TRUE}, messages report ignored species and
 #'   BEs and created complexes.
 #' @return A list with elements:
 #'   \describe{
-#'     \item{matrix}{integer matrix of communities x completed BEs (0 / 1):
+#'     \item{matrix}{integer matrix of communities, containing :
 #'       BEs assigned to species (named \code{Genus_species}) and added
 #'       BEs (named \code{genus_Genus}, \code{family_Family} or
 #'       \code{complex_XX}); only the BEs present in at least one community

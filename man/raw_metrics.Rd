@@ -79,13 +79,13 @@ mrHill(
 }
 \arguments{
 \item{commu_mat}{Matrix or data frame of communities (rows) x BEs (columns),
-abundances or presence / absence, with community and BE names.}
+abundances or presence / absence, with community and BE names. See \link[=mrPD_input_format]{the input format page} for details.}
 
 \item{taxo_df}{Data frame with columns \code{species}, \code{genus},
-\code{family} and \code{order}.}
+\code{family} and \code{order}. See \link[=mrPD_input_format]{the input format page} for details.}
 
 \item{tree}{Rooted tree of class \code{phylo}, with branch lengths and
-species as tip labels.}
+species as tip labels. See \link[=mrPD_input_format]{the input format page} for details.}
 
 \item{include_root}{Logical. If \code{TRUE} (default), the PD includes the
 branches from the root of the tree to the MRCA of the community.}
@@ -116,20 +116,19 @@ If \code{return_completed = FALSE}, a data frame with one row per
 \description{
 These functions complete the taxonomy using \code{\link{build_taxo}},
 complete the community matrix with \code{\link{mrca_completion}}
-and compute a phylogenetic metric for each completed community (species
+and compute a phylogenetic metric for each \link[=mrPD_glossary]{completed community} (species
 assigned to species and \link[mrPD_glossary]{representative species} of the 
 added \link[mrPD_glossary]{BEs}), in presence / absence:
 }
 \details{
 \describe{
   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
-  \item{\code{mrMPD()}}{mean pairwise distance (\code{\link[picante]{mpd}});}
-  \item{\code{mrMNTD()}}{mean nearest taxon distance (\code{\link[picante]{mntd}});}
-  \item{\code{mrPSV()}}{phylogenetic species variability (\code{\link[picante]{psv}});}
+  \item{\code{mrMPD()}}{mean pairwise distance);}
+  \item{\code{mrMNTD()}}{mean nearest taxon distance;}
+  \item{\code{mrPSV()}}{phylogenetic species variability;}
   \item{\code{mrVPD()}}{variance of the pairwise phylogenetic distances;}
   \item{\code{mrPE()}}{phylogenetic endemism (\code{phyloregion::phylo_endemism}),
-    computed on all the communities together, the range of a branch being the
-    number of communities where it is present;}
+    computed on all the communities together;}
   \item{\code{mrHill()}}{phylogenetic Hill numbers of orders \code{q} (Chao et al.
     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 }

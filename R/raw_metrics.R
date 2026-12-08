@@ -107,19 +107,18 @@ need_package <- function(pkg, fun) {
 #'
 #' These functions complete the taxonomy using \code{\link{build_taxo}},
 #' complete the community matrix with \code{\link{mrca_completion}}
-#' and compute a phylogenetic metric for each completed community (species
+#' and compute a phylogenetic metric for each \link[=mrPD_glossary]{completed community} (species
 #' assigned to species and \link[mrPD_glossary]{representative species} of the 
 #' added \link[mrPD_glossary]{BEs}), in presence / absence:
 #' 
 #' \describe{
 #'   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
-#'   \item{\code{mrMPD()}}{mean pairwise distance (\code{\link[picante]{mpd}});}
-#'   \item{\code{mrMNTD()}}{mean nearest taxon distance (\code{\link[picante]{mntd}});}
-#'   \item{\code{mrPSV()}}{phylogenetic species variability (\code{\link[picante]{psv}});}
+#'   \item{\code{mrMPD()}}{mean pairwise distance);}
+#'   \item{\code{mrMNTD()}}{mean nearest taxon distance;}
+#'   \item{\code{mrPSV()}}{phylogenetic species variability;}
 #'   \item{\code{mrVPD()}}{variance of the pairwise phylogenetic distances;}
 #'   \item{\code{mrPE()}}{phylogenetic endemism (\code{phyloregion::phylo_endemism}),
-#'     computed on all the communities together, the range of a branch being the
-#'     number of communities where it is present;}
+#'     computed on all the communities together;}
 #'   \item{\code{mrHill()}}{phylogenetic Hill numbers of orders \code{q} (Chao et al.
 #'     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 #' }

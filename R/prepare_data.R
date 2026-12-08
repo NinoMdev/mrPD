@@ -127,9 +127,9 @@ check_taxo <- function(taxo_df, tree, verbose = TRUE) {
 #' \code{complex_04_Gobius_niger_Gobius_paganellus} give an error.
 #'
 #' @param commu_mat Matrix or data frame of communities (rows) x BEs (columns),
-#'   with BE names as column names.
+#'   with BE names as column names. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param taxo_df Data frame with columns \code{species}, \code{genus},
-#'   \code{family} and \code{order}.
+#'   \code{family} and \code{order}. See \link[=mrPD_input_format]{the input format page} for details.
 #' @param verbose Logical. If \code{TRUE}, messages give the number of
 #'   complexes added to the taxonomy and of complexes already present in it.
 #' @return A list with elements:
@@ -241,7 +241,7 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
 #'
 #' Depth-first position of each tip and tip interval [lo, hi] of every node: a tip
 #' s lies in the clade of node v if and only if lo[v] <= pos[s] <= hi[v].
-#' @param tree Object of class \code{phylo}.
+#' @param tree Object of class \code{phylo}. 
 #' @return List with pos (tips), lo and hi (tips then nodes), and for every edge
 #'   the tip interval of its child node and its length (edge_lo, edge_hi,
 #'   edge_len, used by \code{fast_pd}).

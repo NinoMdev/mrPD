@@ -6,13 +6,13 @@
 #' assigned (to a species, a genus, a family or a list of candidate species).
 #' The taxonomy gives the species of each taxon, and the tree their
 #' phylogenetic relationships. The three objects are linked by species names,
-#' written \code{Genus_species}.
+#' written \code{Genus_species}. Input data must be provided in the following format:
 #'
 #' @section Community matrix (\code{commu_mat}):
 #' A matrix or data frame of communities (rows) x BEs (columns), with community
 #' names as row names and BE names as column names, both unique. Values are
 #' presence / absence (0 / 1) or abundances (any value > 0 is a presence), with
-#' no \code{NA}. The name of each column gives the assignment of the BE:
+#' no \code{NA}. The format of the name of each column gives the assignment of the BE:
 #' \describe{
 #'   \item{\code{Genus_species}}{BE assigned to species;}
 #'   \item{\code{genus_Genus}}{BE assigned to genus;}
@@ -25,14 +25,16 @@
 #' }
 #' Species absent from the tree and taxa absent from the taxonomy are not used; they are reported by
 #' \code{\link{mrca_completion}}. Several BEs of a community assigned to the
-#' same species or taxon count once. For BEs assigned to BE (and not a complex of species),
-#' only BEs assigned to the taxonomic level defined by taxo_lvl are used (default : taxo_lvl = c("genus",family"))
+#' same species or taxon count once. For BEs assigned to taxonomic level (and not a complex of species),
+#' only taxonomic level defined by taxo_lvl are used (default : taxo_lvl = c("genus",family"))
 #' 
 #'
 #' This matrix must be the raw community matrix, not the completed community
 #' matrix returned by \code{\link{mrca_completion}}: every function completes
 #' it, and the null models of the standardised effect sizes randomise the
-#' partially assigned BEs before completing each null community.
+#' partially assigned BEs before completing each null community, and therefore 
+#' require all the partially assigned BEs, including those not added by the 
+#' completion, to compute unbiased metrics.
 #'
 #' @section Taxonomy (\code{taxo_df}):
 #' A data frame with the columns \code{species}, \code{genus}, \code{family}
@@ -46,7 +48,7 @@
 #' given as lists of candidate species in the community matrix do not need to
 #' be in the taxonomy: \code{\link{build_taxo}} adds them.
 #'
-#' The \link[=mrPD_glossary]{representative species} of a taxon, added to a community by the link[=mrPD_glossary]{MRCA completion},
+#' The \link[=mrPD_glossary]{representative species} of a taxon, added to a community by the \link[=mrPD_glossary]{MRCA completion},
 #' is its first species in the taxonomy.
 #'
 #' @section Phylogenetic tree (\code{tree}):
