@@ -16,7 +16,7 @@ complete_mrca <- function(S_pos, cand, taxa) {
   cur   <- S_pos
   added <- integer(0)
   for (g in cand) {
-    if (any(cur >= taxa$lo[g] & cur <= taxa$hi[g])) next    # MRCA clade already covered
+    if (any(cur >= taxa$lo[g] & cur <= taxa$hi[g])) next    # MRCA clade already covered : don't add species
     added <- c(added, g)
     cur   <- c(cur, taxa$rep_pos[g])
   }
@@ -34,8 +34,8 @@ complete_mrca <- function(S_pos, cand, taxa) {
 #'   completed community: species assigned to species + representative species).
 #' @noRd
 complete_sets <- function(sp_tips, cand, ti, taxa) {
-  added <- Map(function(S, cd) complete_mrca(ti$pos[S], cd, taxa), sp_tips, cand)
-  sets  <- Map(function(S, a) unique(c(S, taxa$rep_tip[a])), sp_tips, added)
+  added <- Map(function(S, cd) complete_mrca(ti$pos[S], cd, taxa), sp_tips, cand) # get BEs to add
+  sets  <- Map(function(S, a) unique(c(S, taxa$rep_tip[a])), sp_tips, added) # get the sets of known and added species
   list(added = added, sets = sets)
 }
 
@@ -45,7 +45,7 @@ complete_sets <- function(sp_tips, cand, ti, taxa) {
 #' @noRd
 taxon_column <- function(gid, taxa) {
   lab <- taxa$label[gid]
-  lev <- pdna_levels[taxa$level[gid]]
+  lev <- mrpd_levels[taxa$level[gid]]
   ifelse(grepl("^complex_", lab), lab, paste0(lev, "_", lab))
 }
 
@@ -86,11 +86,13 @@ completion_counts <- function(sp_tips, cand, added, ids) {
 #' @noRd
 prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose) {
   taxo_lvl <- check_taxo_lvl(taxo_lvl)
-  bt   <- build_taxo(commu_mat, taxo_df, verbose = verbose)   # complexes given as species lists
-  pres <- check_commu(bt$commu_mat)                           # communities x BEs, TRUE / FALSE
+  bt   <- build_taxo(commu_mat, taxo_df, verbose = verbose)   # add complexes to taxo_df and normalize their names
+  ### check input format
+  pres <- check_commu(bt$commu_mat)                           # communities x BEs, boolean matrix
   tree <- check_tree(tree, ultrametric_tol)
   tax  <- check_taxo(bt$taxo, tree, verbose = verbose)
 
+  # index tree and taxo, such that it is easy and fast to get mrca clade of any species. 
   ti   <- index_tree(tree)
   taxa <- index_taxa(tax, tree$tip.label, ti)
   pb   <- parse_bes(colnames(pres), tree, taxa, taxo_lvl)
@@ -100,9 +102,14 @@ prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_t
   K      <- nrow(pres)
   is_sp  <- !is.na(pb$sp_tip)
   is_imp <- !is.na(pb$gid)
+  
+  #for each community : 
   # unique(): several BEs assigned to the same species or taxon count once
   sp_tips <- lapply(seq_len(K), function(k) unique(pb$sp_tip[is_sp & pres[k, ]]))
   cand    <- lapply(seq_len(K), function(k) unique(pb$gid[is_imp & pres[k, ]]))
+  # for each community, complete_sets perform the mrca based completion using 
+  # sp_tips (assigned BEs) can (partially assign BEs, to add or not) 
+  # the indexed tree ti, and the indexed taxonomy taxa
   comp    <- complete_sets(sp_tips, cand, ti, taxa)
   ids     <- rownames(pres)
 

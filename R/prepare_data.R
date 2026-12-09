@@ -3,9 +3,10 @@
 # the biological entities (BEs).
 
 # Taxonomic levels used to index the taxa, from the lowest to the highest
-pdna_levels <- c("genus", "family", "order")
+mrpd_levels <- c("genus", "family", "order")
 
-# Possible values of the argument taxo_lvl: prefixes of the partially assigned BEs
+# Possible values of the argument taxo_lvl: 
+# prefixes of the partially assigned BEs in the completed community matrix
 taxo_lvl_values <- c("genus", "family", "order", "complex")
 
 #' Check the argument taxo_lvl
@@ -49,7 +50,7 @@ check_commu <- function(commu_mat) {
   if (length(empty))
     warning(length(empty), " empty communities: ",
             paste(utils::head(empty, 5), collapse = ", "), call. = FALSE)
-  m > 0
+  m > 0 # return a matrix of bool
 }
 
 #' Check the phylogenetic tree
@@ -193,40 +194,41 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
     stop("Lists of candidate species must not carry a complex identifier (e.g. ",
          "'complex_Genus_species1_Genus_species2', not 'complex_01_Genus_species1_...'): ",
          paste(utils::head(be[numbered], 3), collapse = ", "), call. = FALSE)
-  long <- grepl("^complex_[A-Z]", be)                     # complex_XX alone is left as is
+  long <- grepl("^complex_[A-Z]", be)                     # complex_XX alone is left
   if (!any(long))
     return(list(commu_mat = commu_mat, taxo = tax,
                 complexes = data.frame(be = character(0), complex = character(0),
                                        species = character(0), in_taxo = logical(0))))
 
   split_species <- function(x) {
-    tok   <- strsplit(sub("^complex_", "", x), "_", fixed = TRUE)[[1]]
+    tok   <- strsplit(sub("^complex_", "", x), "_", fixed = TRUE)[[1]] #remove suffix "complex_"; and split using "_" as separator
     start <- cumsum(grepl("^[A-Z]", tok))                   # new species at each capitalised word
-    normalize_name(unname(vapply(split(tok, start), paste, character(1), collapse = "_")))
+    normalize_name(unname(vapply(split(tok, start), paste, character(1), collapse = "_"))) # collapse Genus and species name into Genus_species to get the species of the complex. 
   }
-  make_key <- function(sp) paste(sort(unique(sp)), collapse = "|")
-  sp_lists <- lapply(be[long], split_species)
-  key      <- vapply(sp_lists, make_key, character(1))
+  make_key <- function(sp) paste(sort(unique(sp)), collapse = "|") # sort spec name and collapse spec
+  sp_lists <- lapply(be[long], split_species) # get the species of each complex
+  key      <- vapply(sp_lists, make_key, character(1)) #get th keys of complexes to detect all the unique complex. 
   ukey     <- unique(key)
 
   # complexes already in taxo_df: identifier and composition
   tax_genus <- normalize_name(tax$genus)
   is_cx     <- !is.na(tax_genus) & grepl("^complex_", tax_genus)
   old_key   <- vapply(split(normalize_name(tax$species[is_cx]), tax_genus[is_cx]),
-                      make_key, character(1))
+                      make_key, character(1)) # get the key of complexes already in taxonomy
 
-  pos     <- match(ukey, old_key)                           # NA: new complex
-  in_taxo <- !is.na(pos)
+  pos     <- match(ukey, old_key)         # NA: new complex from community matrix
+  in_taxo <- !is.na(pos)                  # complex of comm matrix that are already in df taxo
   ids     <- rep(NA_character_, length(ukey))
-  ids[in_taxo] <- names(old_key)[pos[in_taxo]]
+  ids[in_taxo] <- names(old_key)[pos[in_taxo]] # replace the name of complex in matrix community when already in taxo
 
   # new complexes: numbered after the complexes already in taxo_df
   used  <- suppressWarnings(as.integer(sub("^complex_", "", names(old_key))))
-  used  <- used[!is.na(used)]
-  first <- if (length(used)) max(used) + 1L else 1L
-  ids[!in_taxo] <- sprintf("complex_%02d", first - 1L + seq_len(sum(!in_taxo)))
-  cid <- ids[match(key, ukey)]
+  used  <- used[!is.na(used)] # get number of used complexes in taxo
+  first <- if (length(used)) max(used) + 1L else 1L # first index of new complex in commu mat = max in taxo + 1
+  ids[!in_taxo] <- sprintf("complex_%02d", first - 1L + seq_len(sum(!in_taxo))) #indexing new complex in comm mat
+  cid <- ids[match(key, ukey)] # get the name of every  complex id
 
+  # add rows for every complex added to the taxo
   if (any(!in_taxo)) {
     new_rows <- do.call(rbind, lapply(which(!in_taxo), function(i) {
       sp <- strsplit(ukey[i], "|", fixed = TRUE)[[1]]
@@ -235,16 +237,15 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
     tax <- rbind(tax, new_rows)
   }
 
-  colnames(commu_mat)[long] <- cid
+  colnames(commu_mat)[long] <- cid # replace name in commu_mat
   if (anyDuplicated(colnames(commu_mat))) {                 # several BEs with the same complex
     m <- as.matrix(commu_mat)
-    commu_mat <- t(rowsum(t(m), colnames(m), reorder = FALSE))
+    commu_mat <- t(rowsum(t(m), colnames(m), reorder = FALSE)) # fuse (sum) duplicated colums
   }
   if (verbose) {
-    message("taxonomy incremented by ", sum(!in_taxo), " complexes from lists of ",
-            "candidate species in community matrix (see $complexes).")
-    message("Complexes detected in taxonomy: out of ", length(ukey), " complexes in ",
-            "community matrix, ", sum(!in_taxo), " were added, ", sum(in_taxo),
+    message("taxonomy incremented by ", sum(!in_taxo), " complexes from lists of candidate species in community matrix (see $complexes).")
+    message("Complexes detected in taxonomy: out of ", length(ukey), " complexes in community matrix, ", sum(!in_taxo), 
+            " were added, ", sum(in_taxo),
             " were already present in taxonomy.")
   }
   list(commu_mat = commu_mat, taxo = tax,
@@ -263,22 +264,22 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
 #'   edge_len, used by \code{fast_pd}).
 #' @noRd
 index_tree <- function(tree) {
-  tree <- ape::reorder.phylo(tree, "cladewise")
+  tree <- ape::reorder.phylo(tree, "cladewise") # order tree
   ntip <- length(tree$tip.label)
   edge <- tree$edge
-  tip_order <- edge[edge[, 2] <= ntip, 2]
+  tip_order <- edge[edge[, 2] <= ntip, 2] #keep only edge where children = tip 
   pos <- integer(ntip)
-  pos[tip_order] <- seq_along(tip_order)
+  pos[tip_order] <- seq_along(tip_order) # get the position of tips in DFS : pos[1]=4 means tips 1 of the tree is 4th in dfs
   lo <- c(as.numeric(pos), rep(Inf,  tree$Nnode))
   hi <- c(as.numeric(pos), rep(-Inf, tree$Nnode))
-  for (e in rev(seq_len(nrow(edge)))) {          # children before parents
-    p <- edge[e, 1]
-    ch <- edge[e, 2]
-    if (lo[ch] < lo[p]) lo[p] <- lo[ch]
-    if (hi[ch] > hi[p]) hi[p] <- hi[ch]
+  for (e in rev(seq_len(nrow(edge)))) {          # reverse DFS order : children before parents
+    p <- edge[e, 1] # parent
+    ch <- edge[e, 2] #child
+    if (lo[ch] < lo[p]) lo[p] <- lo[ch] # if min ch is lower in dfs than min parent : new min of parent node
+    if (hi[ch] > hi[p]) hi[p] <- hi[ch] # same, for max.
   }
-  list(pos = pos, lo = lo, hi = hi,
-       edge_lo = lo[edge[, 2]], edge_hi = hi[edge[, 2]], edge_len = tree$edge.length)
+  list(pos = pos, lo = lo, hi = hi, # for each node or tip, return pos in dfs, min and max of mrca (lo, hi); 
+       edge_lo = lo[edge[, 2]], edge_hi = hi[edge[, 2]], edge_len = tree$edge.length) # min, max and length of the childs for each branchs
 }
 
 #' Index the taxa of a taxonomy on a tree
@@ -293,7 +294,7 @@ index_tree <- function(tree) {
 #' @noRd
 index_taxa <- function(tax, tip_names, ti) {
   node_size <- ti$hi - ti$lo
-  per_level <- lapply(stats::setNames(pdna_levels, pdna_levels), function(rk) {
+  per_level <- lapply(stats::setNames(mrpd_levels, mrpd_levels), function(rk) { # for each taxo_lvl, get mrca clade
     tx    <- tax[[rk]]
     ok    <- !is.na(tx) & tx != ""
     sp_by <- split(tax$species[ok], tx[ok])
@@ -301,9 +302,9 @@ index_taxa <- function(tax, tip_names, ti) {
     lo <- hi <- numeric(length(taxa))
     rep_tip <- integer(length(taxa))
     for (i in seq_along(taxa)) {
-      tips <- match(sp_by[[i]], tip_names)
-      p    <- ti$pos[tips]
-      cand <- which(ti$lo <= min(p) & ti$hi >= max(p))      # nodes containing all the species
+      tips <- match(sp_by[[i]], tip_names) # index of each sp in tip_names
+      p    <- ti$pos[tips] # dfs position of each spec
+      cand <- which(ti$lo <= min(p) & ti$hi >= max(p))      # all the nodes containing all the species
       j    <- cand[which.min(node_size[cand])]              # smallest one = MRCA
       lo[i] <- ti$lo[j]
       hi[i] <- ti$hi[j]
@@ -311,6 +312,7 @@ index_taxa <- function(tax, tip_names, ti) {
     }
     list(taxa = taxa, lo = lo, hi = hi, rep_tip = rep_tip)
   })
+  # concatenate result for each taxo_lvl
   n_each  <- vapply(per_level, function(x) length(x$taxa), integer(1))
   collect <- function(f) unlist(lapply(per_level, `[[`, f), use.names = FALSE)
   lo <- collect("lo")
@@ -318,12 +320,12 @@ index_taxa <- function(tax, tip_names, ti) {
   rep_tip <- collect("rep_tip")
   list(names   = lapply(per_level, `[[`, "taxa"),
        label   = collect("taxa"),
-       offset  = stats::setNames(as.integer(c(0L, cumsum(n_each))[1:3]), pdna_levels),
+       offset  = stats::setNames(as.integer(c(0L, cumsum(n_each))[1:3]), mrpd_levels),
        level   = rep(1:3, times = n_each),
        lo = lo, hi = hi,
        size    = hi - lo + 1,                               # number of tips of the MRCA clade
-       rep_tip = rep_tip,
-       rep_pos = ti$pos[rep_tip])
+       rep_tip = rep_tip, #representative species position in tree for each taxon
+       rep_pos = ti$pos[rep_tip]) #representative species position in DFS for each taxon
 }
 
 #' Parse the names of the biological entities (BEs)
@@ -340,6 +342,7 @@ index_taxa <- function(tax, tip_names, ti) {
 #' @return List with sp_tip, gid and unused (data frame).
 #' @noRd
 parse_bes <- function(be, tree, taxa, taxo_lvl) {
+  # get the name and the rank of the BEs (Genus_species, genus, family, order, or complex_XX) from raw be names
   has_rank <- grepl("^(genus|family|complex|order)_", be)
   prefix   <- ifelse(has_rank, sub("_.*$", "", be), "spec")
   rest     <- ifelse(has_rank, sub("^[^_]+_", "", be), sub("^spec_", "", be))
@@ -353,9 +356,9 @@ parse_bes <- function(be, tree, taxa, taxo_lvl) {
   rank   <- c(genus = "genus", complex = "genus", family = "family", order = "order")[prefix]
   used   <- prefix %in% taxo_lvl                             # partially assigned BEs kept
   gid    <- rep(NA_integer_, length(be))
-  for (rk in pdna_levels) {
+  for (rk in mrpd_levels) {
     w <- which(rank == rk & used)
-    gid[w] <- taxa$offset[[rk]] + match(name[w], taxa$names[[rk]])
+    gid[w] <- taxa$offset[[rk]] + match(name[w], taxa$names[[rk]]) # get the index of each partially assigned BEs in taxo, using offset of the rank + position of the taxon in the taxo_df
   }
   why <- ifelse(prefix != "spec" & !used, paste0(prefix, " BE (not in taxo_lvl)"),
          ifelse(prefix == "spec" & is.na(sp_tip), "species not in the tree",
