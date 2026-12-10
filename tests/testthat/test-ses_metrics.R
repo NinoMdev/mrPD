@@ -1,26 +1,32 @@
-# On communities of species only, the block of the partially assigned BEs is
-# empty: the null model reduces to the independent swap of the community matrix,
-# as in picante. With the same seed, the SES must be identical.
+# Equivalence with picante: on communities of species only, the block of the
+# partially assigned BEs is empty, so the null model is the independent swap of
+# the community matrix, as in picante. With the same seed, the null values are
+# identical only because (1) both draw the random numbers in the same order and
+# (2) the columns of comm_species are in the order of the tips of the tree, the
+# order of the block of species in ses_metric(). These tests depend on the
+# internals of picante: they are skipped on CRAN and run locally and on CI.
 
 n_sim <- 19
 n_swap <- 100
 
 test_that("mrsesPD() equals picante::ses.pd() on species only", {
+  skip_on_cran()
   set.seed(1)
   res <- mrsesPD(comm_species, taxo_test, tree_test, n_sim = n_sim,
                  swap_iterations = n_swap, verbose = FALSE)
   set.seed(1)
   ref <- picante::ses.pd(comm_species, tree_test, null.model = "independentswap",
                          runs = n_sim, iterations = n_swap, include.root = TRUE)
-  expect_equal(res$obs_rank, ref$pd.obs.rank)
-  expect_equal(res$obs_p, ref$pd.obs.p)
   expect_equal(res$PD, ref$pd.obs)
   expect_equal(res$null_mean, ref$pd.rand.mean)
   expect_equal(res$null_sd, ref$pd.rand.sd)
   expect_equal(res$sesPD, ref$pd.obs.z)
+  expect_equal(res$obs_rank, unname(ref$pd.obs.rank))
+  expect_equal(res$obs_p, unname(ref$pd.obs.p))
 })
 
 test_that("mrsesMPD() equals picante::ses.mpd() on species only", {
+  skip_on_cran()
   dis <- stats::cophenetic(tree_test)
   set.seed(2)
   res <- mrsesMPD(comm_species, taxo_test, tree_test, n_sim = n_sim,
@@ -35,6 +41,7 @@ test_that("mrsesMPD() equals picante::ses.mpd() on species only", {
 })
 
 test_that("mrsesMNTD() equals picante::ses.mntd() on species only", {
+  skip_on_cran()
   dis <- stats::cophenetic(tree_test)
   set.seed(3)
   res <- mrsesMNTD(comm_species, taxo_test, tree_test, n_sim = n_sim,
@@ -46,6 +53,27 @@ test_that("mrsesMNTD() equals picante::ses.mntd() on species only", {
   expect_equal(res$null_mean, ref$mntd.rand.mean)
   expect_equal(res$null_sd, ref$mntd.rand.sd)
   expect_equal(res$sesMNTD, ref$mntd.obs.z)
+})
+
+# Properties of the null model, independent of the internals of picante
+
+test_that("the randomisation keeps the row and column sums of a block", {
+  B <- (comm_species > 0) * 1L
+  set.seed(10)
+  R <- mrPD:::randomize_block(B, n_swap, mrPD:::can_swap(B))
+  expect_equal(rowSums(R), rowSums(B))      # richness of each community
+  expect_equal(colSums(R), colSums(B))      # frequency of each species
+  expect_true(all(R %in% c(0L, 1L)))
+  expect_false(identical(R, B))             # the block was actually randomised
+})
+
+test_that("the SES is computed from the null values on species only", {
+  set.seed(11)
+  res <- mrsesPD(comm_species, taxo_test, tree_test, n_sim = n_sim,
+                 swap_iterations = n_swap, verbose = FALSE)
+  expect_equal(res$PD, mrPD(comm_species, taxo_test, tree_test, verbose = FALSE)$PD)
+  expect_equal(res$sesPD, (res$PD - res$null_mean) / res$null_sd)
+  expect_true(all(res$obs_p > 0 & res$obs_p <= 1))
 })
 
 test_that("observed values are those of the raw metric functions", {

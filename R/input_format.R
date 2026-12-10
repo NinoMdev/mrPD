@@ -67,7 +67,7 @@
 #' be in the taxonomy: \code{\link{build_taxo}} adds them.
 #'
 #' The \link[=mrPD_glossary]{representative species} of a taxon, added to a community by the \link[=mrPD_glossary]{MRCA completion},
-#' is its first species in the taxonomy.
+#' is its first species in the taxonomy. For a complex created by \code{\link{build_taxo}}, the first in alphabetical order.
 #'
 #' @section Phylogenetic tree (\code{tree}):
 #' A rooted tree of class \code{phylo} (see \code{\link[ape]{read.tree}}), with

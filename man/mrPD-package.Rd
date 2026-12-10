@@ -14,7 +14,7 @@ preparation).
 }
 \section{Getting started}{
 
-This package use three objects as input: a community matrix,
+This package uses three objects as input: a community matrix,
 a taxonomy and a phylogenetic tree, described in
 \code{\link{mrPD_input_format}}. The terms used in the package are defined
 in \code{\link{mrPD_glossary}}.

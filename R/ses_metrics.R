@@ -64,6 +64,7 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
                        include_root, ultrametric_tol, verbose, return_completed) {
   n_sim           <- check_count(n_sim, "n_sim", 2)
   swap_iterations <- check_count(swap_iterations, "swap_iterations", 1)
+  check_flag(include_root, "include_root")
   pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   K   <- length(pc$ids)
   sp_all <- sort(unique(unlist(pc$sp_tips))) # bloc species

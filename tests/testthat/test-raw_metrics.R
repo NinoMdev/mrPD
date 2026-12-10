@@ -191,3 +191,19 @@ test_that("mrPE() and mrHill() pass taxo_lvl on", {
   skip_if_not_installed("entropart")
   check_taxo_lvl(mrHill, n_cores = 1)
 })
+
+test_that("mrHill() stops on a tree that is not ultrametric", {
+  skip_if_not_installed("entropart")
+  tr <- tree_test
+  tr$edge.length[1] <- tr$edge.length[1] + 0.5
+  expect_error(suppressWarnings(mrHill(comm_species, taxo_test, tr, n_cores = 1,
+                                       verbose = FALSE)),
+               "not ultrametric within ultrametric_tol")
+})
+
+test_that("invalid q gives an error", {
+  skip_if_not_installed("entropart")
+  for (bad in list(numeric(0), "1", c(1, NA), c(1, Inf), c(1, 1)))
+    expect_error(mrHill(comm_species, taxo_test, tree_test, q = bad, n_cores = 1,
+                        verbose = FALSE), "'q' must be")
+})

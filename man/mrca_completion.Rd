@@ -54,11 +54,16 @@ A list with elements:
       BEs whose representative species was added, named as the columns of
       \code{matrix} (\code{genus_Genus}, \code{family_Family},
       \code{order_Order} or \code{complex_XX});}
-    \item{counts}{data frame with, for each community: \code{n_total}
-      (BEs assigned to species + partially assigned BEs), \code{n_species}
-      (BEs assigned to species), \code{n_added} (BEs added by the
-      completion) and \code{n_not_added} (partially assigned BEs not
-      added, their MRCA clade being already covered);}
+    \item{counts}{data frame with, for each community, the number of unique
+      species and taxa of the BEs used (several BEs assigned to the same
+      species or taxon count once; BEs in \code{unused} are not counted):
+      \code{n_total} (\code{n_species} + \code{n_partial}),
+      \code{n_species} (species of the BEs assigned to species),
+      \code{n_partial} (taxa of the partially assigned BEs),
+      \code{n_added} (taxa whose representative species was added),
+      \code{n_not_added} (taxa not added, their MRCA clade being already
+      covered) and \code{n_completed} (species of the completed community,
+      \code{n_species} + \code{n_added}, on which the metrics are computed);}
     \item{unused}{data frame of the BEs not used, under their names in
       \code{commu_mat}, with the reason;}
     \item{complexes}{data frame of the complexes created from lists of
@@ -75,7 +80,7 @@ BEs (genus, family, order or complex of candidate species, depending on
 to the largest (ties: genus and complex, then family, then order). The
 \link[=mrPD_glossary]{representative species} of a taxon is added to the community if no species of
 the community, assigned to species or already added, belongs to the clade of
-the most recent common ancestor (MRCA) of the taxon (see method in in preparation article).
+the most recent common ancestor (MRCA) of the taxon (see the article introducing mrPD, in preparation).
 }
 \details{
 BE names in the community matrix give the assignment: \code{Genus_species} (assigned to species),
@@ -87,9 +92,9 @@ of candidate species}, see \code{\link{build_taxo}}).
 
 To tell apart several BEs assigned to the same species or taxon, a suffix
 may be added after the name, separated by an underscore (e.g.
-\code{Gobius_niger_BE1}, \code{genus_Gobius_BE2}). Suffixes have to start with an Uppercase to be detected.
-Suffixes are not allowed
-for complexes: neither after a list of candidate species nor after a
+\code{Gobius_niger_BE1}, \code{genus_Gobius_BE2}).
+Suffixes are not allowed for complexes: neither 
+after a list of candidate species nor after a
 complex identifier (\code{complex_01_BE2} is not valid). A list of candidate
 species must not carry an identifier either (\code{complex_01_Gobius_niger_Sparus_aurata}
 is not valid).
@@ -100,7 +105,8 @@ levels, species absent from the tree and taxa absent from the taxonomy are
 not used; they are listed in \code{unused}. Several BEs assigned to the
 same species or taxon in a community count once.
 
-By convention, the representative species of a taxon is its first species in alphabetic order \code{taxo_df}.
+By convention, the representative species of a taxon is its first species in 
+\code{taxo_df} (for a complex created by \code{build_taxo()}, the first in alphabetical order).
 With an ultrametric tree, the metrics computed on a community do not depend on
 the representative species, except phylogenetic endemism (PE), which depends 
 on the branches shared between communities.

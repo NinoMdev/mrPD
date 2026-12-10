@@ -2,7 +2,7 @@
 % Please edit documentation in R/prepare_data.R
 \name{build_taxo}
 \alias{build_taxo}
-\title{Adapt taxonomy to the observed community matrix data by extending it with \link[=mrPD_glossary]{Complexes of candidates species}}
+\title{Add Complexes of Candidate Species to a Taxonomy}
 \usage{
 build_taxo(commu_mat, taxo_df, verbose = TRUE)
 }
@@ -53,6 +53,7 @@ A new species starts at each word beginning with a capital letter:
 refer to a complex already defined in \code{taxo_df} and are left unchanged.
 Lists of species must not carry an identifier: names such as
 \code{complex_04_Gobius_niger_Gobius_paganellus} give an error.
+Complex identifiers take no suffix: \code{complex_01_BE2} gives an error too.
 }
 \examples{
 taxo <- data.frame(

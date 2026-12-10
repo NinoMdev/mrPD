@@ -1,5 +1,5 @@
 Package: mrPD
-Title: Phylogenetic Diversity of Mixed Resolution Communities
+Title: Phylogenetic Diversity of Mixed-Resolution Communities
 Version: 0.1.0
 Authors@R: c(person("Nino", "Molin", email = "nino.molinn@gmail.com",
                   role = c("aut", "cre")),person("David", "Mouillot", role = "ths"))

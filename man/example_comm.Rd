@@ -6,8 +6,8 @@
 \title{Example community matrix}
 \format{
 An integer matrix with 50 rows (communities) and one column per BE
-  present in at least one community (1: present, 0: absent). Column names format
-  give the assignment of each BE:
+  present in at least one community (1: present, 0: absent). The format of each 
+  column name gives the assignment 
   \describe{
     \item{\code{Genus_species}}{BE assigned to species;}
     \item{\code{genus_Genus}}{BE assigned to genus;}
@@ -36,6 +36,7 @@ species are those detected by Mace et al. (2026).
 }
 \examples{
 dim(example_comm)
+cn <- colnames(example_comm)
 table(ifelse(grepl("^(genus|family|order|complex)_", cn), sub("_.*$", "", cn), "species"))
 res <- mrca_completion(example_comm, example_taxo, example_phylo, verbose = FALSE)
 head(res$counts)

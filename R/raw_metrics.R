@@ -97,6 +97,14 @@ metric_result <- function(pc, values, return_completed) {
        completed = completed_matrix(pc$sp_tips, pc$added, pc$tree, pc$taxa, pc$ids))
 }
 
+#' Check a logical flag (TRUE or FALSE)
+#' @noRd
+check_flag <- function(x, name) {
+  if (!is.logical(x) || length(x) != 1 || is.na(x))
+    stop(sprintf("'%s' must be TRUE or FALSE.", name), call. = FALSE)
+  invisible(x)
+}
+
 #' Stop if a suggested package is needed and not installed
 #' @noRd
 need_package <- function(pkg, fun) {
@@ -137,7 +145,7 @@ need_package <- function(pkg, fun) {
 #' @inheritParams mrca_completion
 #' @param include_root Logical. If \code{TRUE} (default), the PD includes the
 #'   branches from the root of the tree to the MRCA of the community.
-#' @param q Numeric vector, orders of the Hill numbers.
+#' @param q Numeric vector of distinct orders of the Hill numbers.
 #' @param n_cores Number of cores used internally by \pkg{entropart}. Default: getOption("mc.cores", 2L) 
 #' 
 #' @param return_completed Logical. If \code{TRUE}, the completed community matrix
@@ -192,6 +200,7 @@ mrPD <- function(commu_mat, taxo_df, tree,
                  include_root = TRUE,
                  ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                  return_completed = FALSE) {
+  check_flag(include_root, "include_root")
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   metric_result(pc, list(PD = pd_of_sets(pc$sets, pc$ti, include_root)), return_completed)
 }
@@ -282,7 +291,8 @@ mrHill <- function(commu_mat, taxo_df, tree,
                    ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                    return_completed = FALSE) {
   need_package("entropart", "mrHill")
-  if (!is.numeric(q) || !length(q)) stop("'q' must be a numeric vector.", call. = FALSE)
+  if (!is.numeric(q) || !length(q) || anyNA(q) || any(!is.finite(q)) || anyDuplicated(q))
+    stop("'q' must be a numeric vector of distinct, finite orders.", call. = FALSE)
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   ## preprocessing tree :
   ## Preprocess.Tree does not have tolerance regarding ultrametrism of the tree :

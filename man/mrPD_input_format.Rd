@@ -15,35 +15,48 @@ written \code{Genus_species}. Input data must be provided in the following forma
 \section{Community matrix (\code{commu_mat})}{
 
 A matrix or data frame of communities (rows) x BEs (columns), with community
-names as row names and BE names as column names, both unique. A tibble, or a 
-data frame with the community names in a column, must first
-be given row names, e.g. with \code{tibble::column_to_rownames()}.Values are
-presence / absence (0 / 1) or abundances (any value > 0 is a presence), with
-no \code{NA}. The format of the name of each column gives the assignment of the BE:
+names as row names and BE names as column names, both unique. Values are
+presence / absence (0 / 1, or \code{TRUE} / \code{FALSE}) or abundances
+(any value > 0 is a presence; all the metrics are computed in presence /
+absence; none is weighted by abundance), with no \code{NA}. A tibble, or a data frame with the community
+names in a column, must first be given row names, e.g. with
+\code{tibble::column_to_rownames()}.
+
+The format of the name of each column gives the assignment of the BE:
 \describe{
   \item{\code{Genus_species}}{BE assigned to species;}
   \item{\code{genus_Genus}}{BE assigned to genus;}
   \item{\code{family_Family}}{BE assigned to family;}
+  \item{\code{order_Order}}{BE assigned to order (used only if \code{"order"}
+    is in \code{taxo_lvl});}
   \item{\code{complex_Genus_species1_Genus_species2_...}}{BE assigned to a
     list of candidate species, turned into a complex of the taxonomy by
     \code{\link{build_taxo}};}
-  \item{\code{complex_XX}}{BE assigned to the complex XX; already defined in the
-    taxonomy.}
+  \item{\code{complex_XX}}{BE assigned to the complex XX, already defined in
+    the taxonomy.}
 }
-Species absent from the tree and taxa absent from the taxonomy are not used; they are reported by
-\code{\link{mrca_completion}}. Several BEs of a community assigned to the
-same species or taxon count once. Only the partially assigned BEs whose level is in the argument
+Prefixes (\code{genus_}, \code{family_}, \code{order_}, \code{complex_}) are
+lower case.
+
+To tell apart several BEs assigned to the same species or taxon, a suffix may
+follow the name, separated by an underscore: \code{Gobius_niger_BE1},
+\code{genus_Gobius_BE2}, \code{family_Sparidae_OTU12}. Suffixes are not
+allowed for complexes, neither after a list of candidate species nor after a
+complex identifier. Several BEs of a community assigned to the same species
+or taxon count once.
+
+Only the partially assigned BEs whose level is in the argument
 \code{taxo_lvl} of the functions are used (by default genus, family and
 complexes; add \code{"order"} to use \code{order_Order}). BEs of the other
 levels, species absent from the tree and taxa absent from the taxonomy are
-not used; they are reported by \code{\link{mrca_completion}}.
-
+not used; they are listed in the element \code{unused} returned by
+\code{\link{mrca_completion}}.
 
 This matrix must be the raw community matrix, not the completed community
 matrix returned by \code{\link{mrca_completion}}: every function completes
 it, and the null models of the standardised effect sizes randomise the
-partially assigned BEs before completing each null community, and therefore 
-require all the partially assigned BEs, including those not added by the 
+partially assigned BEs before completing each null community, and therefore
+require all the partially assigned BEs, including those not added by the
 completion, to compute unbiased metrics.
 }
 
@@ -61,7 +74,7 @@ given as lists of candidate species in the community matrix do not need to
 be in the taxonomy: \code{\link{build_taxo}} adds them.
 
 The \link[=mrPD_glossary]{representative species} of a taxon, added to a community by the \link[=mrPD_glossary]{MRCA completion},
-is its first species in the taxonomy.
+is its first species in the taxonomy. For a complex created by \code{\link{build_taxo}}, the first in alphabetical order.
 }
 
 \section{Phylogenetic tree (\code{tree})}{

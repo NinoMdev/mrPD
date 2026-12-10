@@ -156,6 +156,7 @@ check_taxo <- function(taxo_df, tree, verbose = TRUE) {
 #' refer to a complex already defined in \code{taxo_df} and are left unchanged.
 #' Lists of species must not carry an identifier: names such as
 #' \code{complex_04_Gobius_niger_Gobius_paganellus} give an error.
+#' Complex identifiers take no suffix: \code{complex_01_BE2} gives an error too.
 #'
 #' @param commu_mat Matrix or data frame of communities (rows) x BEs (columns),
 #'   with BE names as column names. See \link[=mrPD_input_format]{the input format page} for details.
@@ -203,11 +204,17 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
   tax  <- as.data.frame(taxo_df)[, cols]
   be   <- colnames(commu_mat)
 
-  numbered <- grepl("^complex_[0-9]+_[A-Z]", be)
+  # an identifier followed by species names (complex_01_Gobius_niger_...)
+  numbered <- grepl("^complex_[0-9]+_[A-Z][a-z]*_[a-z]", be)
   if (any(numbered))
     stop("Lists of candidate species must not carry a complex identifier (e.g. ",
          "'complex_Genus_species1_Genus_species2', not 'complex_01_Genus_species1_...'): ",
          paste(utils::head(be[numbered], 3), collapse = ", "), call. = FALSE)
+  # an identifier followed by anything else, e.g. a suffix (complex_01_BE2)
+  suffixed <- grepl("^complex_[0-9]+_", be) & !numbered
+  if (any(suffixed))
+    stop("Complex identifiers take no suffix (e.g. 'complex_01', not 'complex_01_BE2'): ",
+         paste(utils::head(be[suffixed], 3), collapse = ", "), call. = FALSE)
   long <- grepl("^complex_[A-Z]", be)                     # complex_XX alone is left
   if (!any(long))
     return(list(commu_mat = commu_mat, taxo = tax,
@@ -259,10 +266,12 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
     commu_mat <- t(rowsum(t(m), colnames(m), reorder = FALSE)) # fuse (sum) duplicated colums
   }
   if (verbose) {
-    message("taxonomy incremented by ", sum(!in_taxo), " complexe(s) from lists of candidate species in community matrix (see $complexes).")
-    message("Complexe(s) detected in taxonomy: out of ", length(ukey), " complexes in community matrix, ", sum(!in_taxo), 
-            " were added, ", sum(in_taxo),
-            " were already present in taxonomy.")
+    n_new <- sum(!in_taxo)
+    n_old <- sum(in_taxo)
+    plural <- function(n) if (n == 1) "complex" else "complexes"
+    message(length(ukey), " ", plural(length(ukey)), " of candidate species in ",
+            "'commu_mat': ", n_new, " added to the taxonomy, ", n_old,
+            " already present (see $complexes).")
   }
   list(commu_mat = commu_mat, taxo = tax,
        complexes = data.frame(be = be[long], complex = cid,

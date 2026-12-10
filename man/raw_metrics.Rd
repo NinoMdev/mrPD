@@ -119,16 +119,15 @@ BEs and created complexes.}
 \item{return_completed}{Logical. If \code{TRUE}, the completed community matrix
 is also returned (see \code{\link{mrca_completion}}).}
 
-\item{q}{Numeric vector, orders of the Hill numbers.}
+\item{q}{Numeric vector of distinct orders of the Hill numbers.}
 
-\item{n_cores}{Number of cores used internally by \pkg{entropart}. Default
-is 2, like entropart.}
+\item{n_cores}{Number of cores used internally by \pkg{entropart}. Default: getOption("mc.cores", 2L)}
 }
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
   community: \code{community}, \code{n_total}, \code{n_species},
-  \code{n_added}, \code{n_not_added} (see
-  \code{\link{mrca_completion}}) and the metric (\code{PD}, \code{MPD},
+  \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
+  (see \code{\link{mrca_completion}}), and the metric (\code{PD}, \code{MPD},
   \code{MNTD}, \code{PSV}, \code{VPD}, \code{PE}, or one column
   \code{Hill_q} per order). If \code{return_completed = TRUE}, a list with
   this data frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
@@ -143,7 +142,7 @@ added \link[=mrPD_glossary]{BEs}), in presence / absence:
 \details{
 \describe{
   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
-  \item{\code{mrMPD()}}{mean pairwise distance);}
+  \item{\code{mrMPD()}}{mean pairwise distance;}
   \item{\code{mrMNTD()}}{mean nearest taxon distance;}
   \item{\code{mrPSV()}}{phylogenetic species variability;}
   \item{\code{mrVPD()}}{variance of the pairwise phylogenetic distances;}
@@ -153,7 +152,7 @@ added \link[=mrPD_glossary]{BEs}), in presence / absence:
     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 }
 MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
-otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al, 2010).
+otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al. 2010).
 \code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
 \code{mrHill()} the package \pkg{entropart}.
 The tree should be ultrametric (see \code{\link{mrPD_input_format}}). If it is

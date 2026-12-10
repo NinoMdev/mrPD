@@ -168,9 +168,9 @@ prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_t
 #'
 #' To tell apart several BEs assigned to the same species or taxon, a suffix
 #' may be added after the name, separated by an underscore (e.g.
-#' \code{Gobius_niger_BE1}, \code{genus_Gobius_BE2}). Suffixes have to start with an Uppercase to be detected.
-#' Suffixes are not allowed
-#' for complexes: neither after a list of candidate species nor after a
+#' \code{Gobius_niger_BE1}, \code{genus_Gobius_BE2}).
+#' Suffixes are not allowed for complexes: neither 
+#' after a list of candidate species nor after a
 #' complex identifier (\code{complex_01_BE2} is not valid). A list of candidate
 #' species must not carry an identifier either (\code{complex_01_Gobius_niger_Sparus_aurata}
 #' is not valid).
@@ -181,7 +181,8 @@ prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_t
 #' not used; they are listed in \code{unused}. Several BEs assigned to the
 #' same species or taxon in a community count once.
 #'
-#' By convention, the representative species of a taxon is its first species in alphabetic order \code{taxo_df}.
+#' By convention, the representative species of a taxon is its first species in 
+#' \code{taxo_df} (for a complex created by \code{build_taxo()}, the first in alphabetical order).
 #' With an ultrametric tree, the metrics computed on a community do not depend on
 #' the representative species, except phylogenetic endemism (PE), which depends 
 #' on the branches shared between communities.

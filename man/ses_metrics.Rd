@@ -86,8 +86,8 @@ is also returned (see \code{\link{mrca_completion}}).}
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
   community: \code{community}, \code{n_total}, \code{n_species},
-  \code{n_added}, \code{n_not_added} (see
-  \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD} or
+  \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
+  (see \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD} or
   \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}),
   the mean and standard deviation of the null values (\code{null_mean},
   \code{null_sd}), the rank of the observed value among the observed and
@@ -104,7 +104,7 @@ If \code{return_completed = FALSE}, a data frame with one row per
 These functions complete the community matrix with \code{\link{mrca_completion}},
 compute a phylogenetic metric for each completed community (see
 \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \code{picante}(kembel et al, 2010):
+null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante}( Kembel et al, 2010):
 \describe{
   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
   \item{\code{mrsesMPD()}}{mean pairwise distance;}
@@ -114,8 +114,8 @@ Null model: the block of the species assigned to species (communities x
 species) and the block of the partially assigned taxa (communities x taxa,
 only the levels of \code{taxo_lvl}) are
 randomised independently with the independent swap algorithm
-(\code{randomizeMatrix} of \code{picante}), which keeps the number of species and
-of partially assigned BEs of each community and the frequency of each BE. Each
+(\code{randomizeMatrix} of  \pkg{picante}), which keeps the number of species and
+of partially assigned BEs of each community and the frequency of each BE (assigned to species or partially assigned to taxon or list of species). Each
 null community is then completed by MRCA completion, and the metric computed.
 SES = (observed - mean of the null values) / standard deviation of the null
 values. Use \code{\link{set.seed}} beforehand for reproducible results.
