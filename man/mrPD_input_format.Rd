@@ -15,7 +15,9 @@ written \code{Genus_species}. Input data must be provided in the following forma
 \section{Community matrix (\code{commu_mat})}{
 
 A matrix or data frame of communities (rows) x BEs (columns), with community
-names as row names and BE names as column names, both unique. Values are
+names as row names and BE names as column names, both unique. A tibble, or a 
+data frame with the community names in a column, must first
+be given row names, e.g. with \code{tibble::column_to_rownames()}.Values are
 presence / absence (0 / 1) or abundances (any value > 0 is a presence), with
 no \code{NA}. The format of the name of each column gives the assignment of the BE:
 \describe{
@@ -30,8 +32,11 @@ no \code{NA}. The format of the name of each column gives the assignment of the 
 }
 Species absent from the tree and taxa absent from the taxonomy are not used; they are reported by
 \code{\link{mrca_completion}}. Several BEs of a community assigned to the
-same species or taxon count once. For BEs assigned to taxonomic level (and not a complex of species),
-only taxonomic level defined by taxo_lvl are used (default : taxo_lvl = c("genus",family"))
+same species or taxon count once. Only the partially assigned BEs whose level is in the argument
+\code{taxo_lvl} of the functions are used (by default genus, family and
+complexes; add \code{"order"} to use \code{order_Order}). BEs of the other
+levels, species absent from the tree and taxa absent from the taxonomy are
+not used; they are reported by \code{\link{mrca_completion}}.
 
 
 This matrix must be the raw community matrix, not the completed community

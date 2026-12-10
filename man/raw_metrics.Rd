@@ -15,6 +15,7 @@ mrPD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   include_root = TRUE,
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
@@ -25,6 +26,7 @@ mrMPD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
   return_completed = FALSE
@@ -34,6 +36,7 @@ mrMNTD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
   return_completed = FALSE
@@ -43,6 +46,7 @@ mrPSV(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
   return_completed = FALSE
@@ -52,6 +56,7 @@ mrVPD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
   return_completed = FALSE
@@ -61,6 +66,7 @@ mrPE(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
   return_completed = FALSE
@@ -70,6 +76,7 @@ mrHill(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   q = c(1, 2),
   n_cores = getOption("mc.cores", 2L),
   ultrametric_tol = .Machine$double.eps^0.5,
@@ -87,11 +94,24 @@ abundances or presence / absence, with community and BE names. See \link[=mrPD_i
 \item{tree}{Rooted tree of class \code{phylo}, with branch lengths and
 species as tip labels. See \link[=mrPD_input_format]{the input format page} for details.}
 
+\item{taxo_lvl}{Character vector, levels of the partially assigned BEs used
+by the completion, among \code{"genus"} (\code{genus_Genus}),
+\code{"family"} (\code{family_Family}), \code{"order"}
+(\code{order_Order}) and \code{"complex"} (complexes of candidate species,
+\code{complex_...}). Default: \code{c("genus", "family", "complex")}; BEs
+assigned to order are then not used. Add \code{"order"} to use them, or give
+e.g. \code{"genus"} to use only the BEs assigned to genus. The BEs of the
+other levels are reported in \code{unused}.}
+
 \item{include_root}{Logical. If \code{TRUE} (default), the PD includes the
 branches from the root of the tree to the MRCA of the community.}
 
 \item{ultrametric_tol}{Tolerance used to check that the tree is ultrametric
-(see \code{\link[ape]{is.ultrametric}}); a warning is given if it is not.}
+(see \code{\link[ape]{is.ultrametric}}). If the tree is not ultrametric
+within this tolerance, a warning is given, except by \code{\link{mrHill}}(),
+which stops: \pkg{entropart} needs an ultrametric tree. Within the tolerance,
+\code{mrHill()} extends the terminal branches so that the tree is exactly
+ultrametric.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages report ignored species and
 BEs and created complexes.}
@@ -106,8 +126,8 @@ is 2, like entropart.}
 }
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
-  community: \code{community}, \code{spec_tot}, \code{n_spec},
-  \code{n_added_spec}, \code{n_not_added_spec} (see
+  community: \code{community}, \code{n_total}, \code{n_species},
+  \code{n_added}, \code{n_not_added} (see
   \code{\link{mrca_completion}}) and the metric (\code{PD}, \code{MPD},
   \code{MNTD}, \code{PSV}, \code{VPD}, \code{PE}, or one column
   \code{Hill_q} per order). If \code{return_completed = TRUE}, a list with
@@ -117,8 +137,8 @@ If \code{return_completed = FALSE}, a data frame with one row per
 These functions complete the taxonomy using \code{\link{build_taxo}},
 complete the community matrix with \code{\link{mrca_completion}}
 and compute a phylogenetic metric for each \link[=mrPD_glossary]{completed community} (species
-assigned to species and \link[mrPD_glossary]{representative species} of the 
-added \link[mrPD_glossary]{BEs}), in presence / absence:
+assigned to species and \link[=mrPD_glossary]{representative species} of the 
+added \link[=mrPD_glossary]{BEs}), in presence / absence:
 }
 \details{
 \describe{
@@ -136,6 +156,10 @@ MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
 otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al, 2010).
 \code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
 \code{mrHill()} the package \pkg{entropart}.
+The tree should be ultrametric (see \code{\link{mrPD_input_format}}). If it is
+not, within \code{ultrametric_tol}, all the functions give a warning, except
+\code{mrHill()}, which stops, because \pkg{entropart} needs an ultrametric
+tree.
 }
 \examples{
 tree <- ape::read.tree(text = paste0(

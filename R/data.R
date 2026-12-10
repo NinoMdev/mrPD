@@ -9,8 +9,8 @@
 #' species are those detected by Mace et al. (2026).
 #'
 #' @format An integer matrix with 50 rows (communities) and one column per BE
-#'   present in at least one community (1: present, 0: absent). Column names format
-#'   give the assignment of each BE:
+#'   present in at least one community (1: present, 0: absent). The format of each 
+#'   column name gives the assignment 
 #'   \describe{
 #'     \item{\code{Genus_species}}{BE assigned to species;}
 #'     \item{\code{genus_Genus}}{BE assigned to genus;}
@@ -35,7 +35,7 @@
 #'   \code{\link{build_taxo}}, \code{\link{mrca_completion}}
 #' @examples
 #' dim(example_comm)
-#' table(sub("_.*$", "", colnames(example_comm)))
+#' table(ifelse(grepl("^(genus|family|order|complex)_", cn), sub("_.*$", "", cn), "species"))
 #' res <- mrca_completion(example_comm, example_taxo, example_phylo, verbose = FALSE)
 #' head(res$counts)
 "example_comm"
@@ -45,12 +45,13 @@
 #' Taxonomy of the Mediterranean ray-finned fish (Actinopteri) species of \code{\link{example_phylo}},
 #' used with \code{\link{example_comm}}.
 #'
-#' @format A data frame with one row per species and 4 columns:
+#' @format A data frame with one row per species and 5 columns:
 #'   \describe{
 #'     \item{species}{species name, format \code{Genus_species};}
 #'     \item{genus}{genus of the species;}
 #'     \item{family}{family of the species;}
 #'     \item{order}{order of the species.}
+#'     \item{class}{class of the species.}
 #'   }
 #' @source Taxonomy of the Mediterranean data set of the article introducing
 #'   mrPD (in preparation).

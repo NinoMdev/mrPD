@@ -11,6 +11,7 @@ mrsesPD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
   swap_iterations = 2000,
   include_root = TRUE,
@@ -23,6 +24,7 @@ mrsesMPD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
@@ -34,6 +36,7 @@ mrsesMNTD(
   commu_mat,
   taxo_df,
   tree,
+  taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
@@ -51,6 +54,15 @@ abundances or presence / absence, with community and BE names. See \link[=mrPD_i
 \item{tree}{Rooted tree of class \code{phylo}, with branch lengths and
 species as tip labels. See \link[=mrPD_input_format]{the input format page} for details.}
 
+\item{taxo_lvl}{Character vector, levels of the partially assigned BEs used
+by the completion, among \code{"genus"} (\code{genus_Genus}),
+\code{"family"} (\code{family_Family}), \code{"order"}
+(\code{order_Order}) and \code{"complex"} (complexes of candidate species,
+\code{complex_...}). Default: \code{c("genus", "family", "complex")}; BEs
+assigned to order are then not used. Add \code{"order"} to use them, or give
+e.g. \code{"genus"} to use only the BEs assigned to genus. The BEs of the
+other levels are reported in \code{unused}.}
+
 \item{n_sim}{Number of null communities.}
 
 \item{swap_iterations}{Number of swaps of each randomisation.}
@@ -59,7 +71,11 @@ species as tip labels. See \link[=mrPD_input_format]{the input format page} for 
 branches from the root of the tree to the MRCA of the community.}
 
 \item{ultrametric_tol}{Tolerance used to check that the tree is ultrametric
-(see \code{\link[ape]{is.ultrametric}}); a warning is given if it is not.}
+(see \code{\link[ape]{is.ultrametric}}). If the tree is not ultrametric
+within this tolerance, a warning is given, except by \code{\link{mrHill}}(),
+which stops: \pkg{entropart} needs an ultrametric tree. Within the tolerance,
+\code{mrHill()} extends the terminal branches so that the tree is exactly
+ultrametric.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages report ignored species and
 BEs and created complexes.}
@@ -69,13 +85,20 @@ is also returned (see \code{\link{mrca_completion}}).}
 }
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
-  community: \code{community}, \code{spec_tot}, \code{n_spec},
-  \code{n_added_spec}, \code{n_not_added_spec} (see
+  community: \code{community}, \code{n_total}, \code{n_species},
+  \code{n_added}, \code{n_not_added} (see
   \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD} or
-  \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}), and
+  \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}),
   the mean and standard deviation of the null values (\code{null_mean},
-  \code{null_sd}). If \code{return_completed = TRUE}, a list with this data
-  frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
+  \code{null_sd}), the rank of the observed value among the observed and
+  null values (\code{obs_rank}) and its quantile (\code{obs_p} = obs_rank /
+  (number of null values + 1)), as \code{pd.obs.p} in \pkg{picante}. Values
+  of \code{obs_p} close to 0 (or 1) indicate an observed value lower (or
+  higher) than expected: \code{obs_p} is the one-sided p-value of a lower
+  value, and \code{1 - obs_p} approximately that of a higher value. If
+  \code{return_completed = TRUE}, a list with this data frame
+  (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix}
+  (\code{completed}).
 }
 \description{
 These functions complete the community matrix with \code{\link{mrca_completion}},
@@ -88,13 +111,24 @@ null model produced using the independent swap algorithm (Gotelli, 2000) as impl
   \item{\code{mrsesMNTD()}}{mean nearest taxon distance.}
 }
 Null model: the block of the species assigned to species (communities x
-species) and the block of the partially assigned taxa (communities x taxa) are
+species) and the block of the partially assigned taxa (communities x taxa,
+only the levels of \code{taxo_lvl}) are
 randomised independently with the independent swap algorithm
 (\code{randomizeMatrix} of \code{picante}), which keeps the number of species and
 of partially assigned BEs of each community and the frequency of each BE. Each
 null community is then completed by MRCA completion, and the metric computed.
 SES = (observed - mean of the null values) / standard deviation of the null
 values. Use \code{\link{set.seed}} beforehand for reproducible results.
+}
+\details{
+A block in which no swap is possible (no two communities differ in opposite
+ways, e.g. all the communities hold the same partially assigned BEs) is kept
+as observed, with a warning. Communities whose null values have no variance
+get an SES of \code{NA}, with a warning.
+
+Computing time grows with \code{n_sim} x \code{swap_iterations}; with the
+default values, expect several minutes on large data sets. A progress bar is
+shown in interactive sessions when \code{verbose = TRUE}.
 }
 \examples{
 tree <- ape::read.tree(text = paste0(

@@ -3,7 +3,7 @@
 \docType{package}
 \name{mrPD-package}
 \alias{mrPD-package}
-\title{mrPD: Phylogenetic Diversity of Mixed-Resolution Community Data}
+\title{mrPD: Phylogenetic Diversity of Mixed-Resolution Communities}
 \description{
 Computes phylogenetic diversity metrics of communities in which some
 \link[=mrPD_glossary]{biological entities (BEs)} could not be assigned to

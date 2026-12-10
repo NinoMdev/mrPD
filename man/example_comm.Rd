@@ -36,7 +36,7 @@ species are those detected by Mace et al. (2026).
 }
 \examples{
 dim(example_comm)
-table(sub("_.*$", "", colnames(example_comm)))
+table(ifelse(grepl("^(genus|family|order|complex)_", cn), sub("_.*$", "", cn), "species"))
 res <- mrca_completion(example_comm, example_taxo, example_phylo, verbose = FALSE)
 head(res$counts)
 }

@@ -39,11 +39,16 @@ check_commu <- function(commu_mat) {
   if (!is.matrix(commu_mat) && !is.data.frame(commu_mat))
     stop("'commu_mat' must be a matrix or a data frame (communities x BEs).", call. = FALSE)
   m <- as.matrix(commu_mat)
-  if (!is.numeric(m)) stop("'commu_mat' must be numeric.", call. = FALSE)
+  if (is.logical(m)) storage.mode(m) <- "integer"             # TRUE / FALSE -> 1 / 0
+  if (!is.numeric(m)) stop("'commu_mat' must be numeric or logical.", call. = FALSE)
   if (anyNA(m)) stop("'commu_mat' contains NA.", call. = FALSE)
   if (any(m < 0)) stop("'commu_mat' contains negative values.", call. = FALSE)
-  if (is.null(colnames(m)) || is.null(rownames(m)))
-    stop("'commu_mat' needs row names (communities) and column names (BEs).", call. = FALSE)
+  if (is.null(colnames(m)))
+    stop("'commu_mat' needs column names (BEs).", call. = FALSE)
+  if (is.null(rownames(m)))
+    stop("'commu_mat' needs row names (communities). If the community names are in a ",
+         "column of a data frame or tibble, move them to the row names first, e.g. ",
+         "tibble::column_to_rownames(commu_mat, \"community\").", call. = FALSE)
   if (anyDuplicated(colnames(m))) stop("Duplicated BE names in 'commu_mat'.", call. = FALSE)
   if (anyDuplicated(rownames(m))) stop("Duplicated community names in 'commu_mat'.", call. = FALSE)
   empty <- rownames(m)[rowSums(m > 0) == 0]
@@ -62,6 +67,8 @@ check_commu <- function(commu_mat) {
 check_tree <- function(tree, ultrametric_tol = .Machine$double.eps^0.5) {
   if (!inherits(tree, "phylo")) stop("'tree' must be an object of class 'phylo'.", call. = FALSE)
   if (is.null(tree$edge.length)) stop("'tree' needs branch lengths.", call. = FALSE)
+  if (anyNA(tree$edge.length)) stop("'tree' has missing (NA) branch lengths.", call. = FALSE)
+  if (any(tree$edge.length < 0)) stop("'tree' has negative branch lengths.", call. = FALSE)
   if (!ape::is.rooted(tree)) stop("'tree' must be rooted.", call. = FALSE)
   tree$tip.label <- normalize_name(tree$tip.label)
   if (anyDuplicated(tree$tip.label))
@@ -111,13 +118,20 @@ check_taxo <- function(taxo_df, tree, verbose = TRUE) {
          paste(utils::head(names(incoh)[incoh], 5), collapse = ", "), call. = FALSE)
   out <- setdiff(tax$species, tree$tip.label)
   if (length(out) && verbose)
-    message(length(out), " species of 'taxo_df' are not in the tree (ignored).")
+    message("Species of 'taxo_df' not in the tree (ignored): ",
+            paste(utils::head(out, 5), collapse = ", "),
+            if (length(out) > 5) paste0(", ... (", length(out), " in total)") else "", ".")
+  cx <- !is.na(tax$genus) & grepl("^complex_", tax$genus) & !tax$species %in% tree$tip.label
+  if (any(cx))
+    warning("Candidate species not in the tree, removed from their complex: ",
+            paste(utils::head(paste0(tax$species[cx], " (", tax$genus[cx], ")"), 5),
+                  collapse = ", "), call. = FALSE)
   tax <- tax[tax$species %in% tree$tip.label, ]
   if (!nrow(tax)) stop("No species of 'taxo_df' is in the tree.", call. = FALSE)
   tax
 }
 
-#' Adapt taxonomy to the observed community matrix data by extending it with \link[=mrPD_glossary]{Complexes of candidates species}
+#' Add Complexes of Candidate Species to a Taxonomy
 #'
 #' Some \link[=mrPD_glossary]{biological entities (BEs)} cannot be assigned to a single species or to a taxonomic rank, but to a
 #' list of candidate species. Such BEs have to be named
@@ -207,7 +221,7 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
   }
   make_key <- function(sp) paste(sort(unique(sp)), collapse = "|") # sort spec name and collapse spec
   sp_lists <- lapply(be[long], split_species) # get the species of each complex
-  key      <- vapply(sp_lists, make_key, character(1)) #get th keys of complexes to detect all the unique complex. 
+  key      <- vapply(sp_lists, make_key, character(1)) #get the keys of complexes to detect all the unique complex. 
   ukey     <- unique(key)
 
   # complexes already in taxo_df: identifier and composition
@@ -240,11 +254,13 @@ build_taxo <- function(commu_mat, taxo_df, verbose = TRUE) {
   colnames(commu_mat)[long] <- cid # replace name in commu_mat
   if (anyDuplicated(colnames(commu_mat))) {                 # several BEs with the same complex
     m <- as.matrix(commu_mat)
+    if (is.logical(m)) storage.mode(m) <- "integer"
+    if (!is.numeric(m)) stop("'commu_mat' must be numeric or logical.", call. = FALSE)
     commu_mat <- t(rowsum(t(m), colnames(m), reorder = FALSE)) # fuse (sum) duplicated colums
   }
   if (verbose) {
-    message("taxonomy incremented by ", sum(!in_taxo), " complexes from lists of candidate species in community matrix (see $complexes).")
-    message("Complexes detected in taxonomy: out of ", length(ukey), " complexes in community matrix, ", sum(!in_taxo), 
+    message("taxonomy incremented by ", sum(!in_taxo), " complexe(s) from lists of candidate species in community matrix (see $complexes).")
+    message("Complexe(s) detected in taxonomy: out of ", length(ukey), " complexes in community matrix, ", sum(!in_taxo), 
             " were added, ", sum(in_taxo),
             " were already present in taxonomy.")
   }
@@ -269,13 +285,13 @@ index_tree <- function(tree) {
   edge <- tree$edge
   tip_order <- edge[edge[, 2] <= ntip, 2] #keep only edge where children = tip 
   pos <- integer(ntip)
-  pos[tip_order] <- seq_along(tip_order) # get the position of tips in DFS : pos[1]=4 means tips 1 of the tree is 4th in dfs
+  pos[tip_order] <- seq_along(tip_order) # get the position of tips in DFS: pos[1]=4 means tips 1 of the tree is 4th in dfs
   lo <- c(as.numeric(pos), rep(Inf,  tree$Nnode))
   hi <- c(as.numeric(pos), rep(-Inf, tree$Nnode))
-  for (e in rev(seq_len(nrow(edge)))) {          # reverse DFS order : children before parents
+  for (e in rev(seq_len(nrow(edge)))) {          # reverse DFS order: children before parents
     p <- edge[e, 1] # parent
     ch <- edge[e, 2] #child
-    if (lo[ch] < lo[p]) lo[p] <- lo[ch] # if min ch is lower in dfs than min parent : new min of parent node
+    if (lo[ch] < lo[p]) lo[p] <- lo[ch] # if min ch is lower in dfs than min parent: new min of parent node
     if (hi[ch] > hi[p]) hi[p] <- hi[ch] # same, for max.
   }
   list(pos = pos, lo = lo, hi = hi, # for each node or tip, return pos in dfs, min and max of mrca (lo, hi); 
@@ -345,7 +361,7 @@ parse_bes <- function(be, tree, taxa, taxo_lvl) {
   # get the name and the rank of the BEs (Genus_species, genus, family, order, or complex_XX) from raw be names
   has_rank <- grepl("^(genus|family|complex|order)_", be)
   prefix   <- ifelse(has_rank, sub("_.*$", "", be), "spec")
-  rest     <- ifelse(has_rank, sub("^[^_]+_", "", be), sub("^spec_", "", be))
+  rest     <- ifelse(has_rank, sub("^[^_]+_", "", be), be)
   name     <- ifelse(prefix == "spec",
                      sub("^([^_]+_[^_]+).*$", "\\1", rest),   # Genus_species
                      sub("_.*$", "", rest))                   # first word
@@ -363,6 +379,12 @@ parse_bes <- function(be, tree, taxa, taxo_lvl) {
   why <- ifelse(prefix != "spec" & !used, paste0(prefix, " BE (not in taxo_lvl)"),
          ifelse(prefix == "spec" & is.na(sp_tip), "species not in the tree",
          ifelse(prefix != "spec" & is.na(gid), "taxon not in taxo_df or tree", NA)))
+  # prefix written with a capital letter (Genus_Gobius): treated as a species, hint given
+  miscase <- prefix == "spec" & is.na(sp_tip) &
+    grepl("^(genus|family|order|complex)_", be, ignore.case = TRUE)
+  why[miscase] <- paste0("species not in the tree (did you mean '",
+                         tolower(sub("_.*$", "", be[miscase])), sub("^[^_]+", "", be[miscase]),
+                         "'? prefixes are lower case)")
   list(sp_tip = sp_tip, gid = gid,
        unused = data.frame(be = be[!is.na(why)], reason = why[!is.na(why)]))
 }

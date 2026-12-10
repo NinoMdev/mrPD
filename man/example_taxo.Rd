@@ -5,12 +5,13 @@
 \alias{example_taxo}
 \title{Example taxonomy}
 \format{
-A data frame with one row per species and 4 columns:
+A data frame with one row per species and 5 columns:
   \describe{
     \item{species}{species name, format \code{Genus_species};}
     \item{genus}{genus of the species;}
     \item{family}{family of the species;}
     \item{order}{order of the species.}
+    \item{class}{class of the species.}
   }
 }
 \source{

@@ -12,6 +12,8 @@ test_that("mrsesPD() equals picante::ses.pd() on species only", {
   set.seed(1)
   ref <- picante::ses.pd(comm_species, tree_test, null.model = "independentswap",
                          runs = n_sim, iterations = n_swap, include.root = TRUE)
+  expect_equal(res$obs_rank, ref$pd.obs.rank)
+  expect_equal(res$obs_p, ref$pd.obs.p)
   expect_equal(res$PD, ref$pd.obs)
   expect_equal(res$null_mean, ref$pd.rand.mean)
   expect_equal(res$null_sd, ref$pd.rand.sd)
@@ -48,12 +50,12 @@ test_that("mrsesMNTD() equals picante::ses.mntd() on species only", {
 
 test_that("observed values are those of the raw metric functions", {
   set.seed(4)
-  res <- mrsesPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
-                 swap_iterations = n_swap, verbose = FALSE)
+  res <- suppressWarnings(mrsesPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                 swap_iterations = n_swap, verbose = FALSE))
   expect_equal(res$PD, mrPD(comm_mixed, taxo_test, tree_test, verbose = FALSE)$PD)
   set.seed(4)
-  res <- mrsesMNTD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
-                   swap_iterations = n_swap, verbose = FALSE)
+  res <- suppressWarnings(mrsesMNTD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                   swap_iterations = n_swap, verbose = FALSE))
   expect_equal(res$MNTD, mrMNTD(comm_mixed, taxo_test, tree_test, verbose = FALSE)$MNTD)
 })
 
@@ -67,11 +69,11 @@ test_that("SES = (observed - null mean) / null sd on mixed-resolution communitie
 
 test_that("results are reproducible with set.seed()", {
   set.seed(6)
-  a <- mrsesMPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
-                swap_iterations = n_swap, verbose = FALSE)
+  a <- suppressWarnings(mrsesMPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                swap_iterations = n_swap, verbose = FALSE))
   set.seed(6)
-  b <- mrsesMPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
-                swap_iterations = n_swap, verbose = FALSE)
+  b <- suppressWarnings(mrsesMPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                swap_iterations = n_swap, verbose = FALSE))
   expect_identical(a, b)
 })
 
@@ -81,22 +83,48 @@ test_that("the result has the expected structure", {
                  swap_iterations = n_swap, verbose = FALSE, return_completed = TRUE)
   expect_named(res, c("metrics", "completed"))
   expect_identical(names(res$metrics),
-                   c("community", "spec_tot", "n_spec", "n_added_spec", "n_not_added_spec",
-                     "PD", "sesPD", "null_mean", "null_sd"))
+                   c("community", "n_total", "n_species", "n_partial", "n_added", "n_not_added",
+                     "n_completed", "PD", "sesPD", "null_mean", "null_sd", "obs_rank", "obs_p"))
 })
 
-test_that("invalid n_sim gives an error", {
-  expect_error(mrsesPD(comm_mixed, taxo_test, tree_test, n_sim = 1, verbose = FALSE),
-               "n_sim")
-})
 
 test_that("the null model only uses the BEs of the levels of taxo_lvl", {
   keep <- !grepl("^(family|complex)_", colnames(comm_mixed))
   set.seed(8)
-  a <- mrsesPD(comm_mixed, taxo_test, tree_test, taxo_lvl = "genus", n_sim = n_sim,
-               swap_iterations = n_swap, verbose = FALSE)
+  a <- suppressWarnings(mrsesPD(comm_mixed, taxo_test, tree_test, taxo_lvl = "genus", n_sim = n_sim,
+               swap_iterations = n_swap, verbose = FALSE))
   set.seed(8)
-  b <- mrsesPD(comm_mixed[, keep], taxo_test, tree_test, n_sim = n_sim,
-               swap_iterations = n_swap, verbose = FALSE)
+  b <- suppressWarnings(mrsesPD(comm_mixed[, keep], taxo_test, tree_test, n_sim = n_sim,
+               swap_iterations = n_swap, verbose = FALSE))
   expect_equal(a, b)
+})
+
+test_that("blocks with no possible swap are detected", {
+  expect_false(mrPD:::can_swap(matrix(1L, 3, 3)))                              # full
+  expect_false(mrPD:::can_swap(rbind(c(1L, 1L, 1L), c(1L, 1L, 0L), c(1L, 0L, 0L))))  # nested
+  expect_true(mrPD:::can_swap(rbind(c(1L, 0L), c(0L, 1L))))                    # checkerboard
+})
+
+test_that("a block that cannot be swapped is kept, with a warning", {
+  comm <- cbind(comm_species, genus_Gobius = 1, family_Sparidae = 1)
+  set.seed(9)
+  expect_warning(res <- mrsesPD(comm, taxo_test, tree_test, n_sim = n_sim,
+                                swap_iterations = n_swap, verbose = FALSE),
+                 "partially assigned BEs cannot be randomised")
+  expect_true(all(is.finite(res$sesPD)))
+})
+
+test_that("null values with no variance give NA and a warning", {
+  expect_warning(res <- mrsesPD(comm_species[1, , drop = FALSE], taxo_test, tree_test,
+                                n_sim = 5, verbose = FALSE), "no variance")
+  expect_true(is.na(res$sesPD) && is.na(res$obs_rank) && is.na(res$obs_p))
+})
+
+test_that("invalid n_sim or swap_iterations give an error", {
+  expect_error(mrsesPD(comm_species, taxo_test, tree_test, n_sim = c(5, 6), verbose = FALSE),
+               "n_sim")
+  expect_error(mrsesPD(comm_species, taxo_test, tree_test, n_sim = 2.7, verbose = FALSE),
+               "n_sim")
+  expect_error(mrsesPD(comm_species, taxo_test, tree_test, swap_iterations = 0,
+                       verbose = FALSE), "swap_iterations")
 })

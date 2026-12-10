@@ -15,7 +15,7 @@ fast_pd <- function(pos, edge, include_root = TRUE) {
   k  <- length(cs)
   if (k == 0) return(0)
   cnt <- findInterval(edge$hi, cs) - findInterval(edge$lo - 1, cs)   # tips of the set below each edge
-  if (include_root) sum(edge$len[cnt > 0])
+  if (include_root) sum(edge$len[cnt > 0]) #PD = sum of the edge that have at least one tips under them in the community. 
   else if (k < 2) 0 else sum(edge$len[cnt > 0 & cnt < k])
 }
 
@@ -55,7 +55,7 @@ tip_distances <- function(tree, U) {
   stats::cophenetic(tree_of_tips(tree, U))
 }
 
-#' Mean pairwise distance and mean nearest taxon distance of presence rows
+#' Mean pairwise distance or mean nearest taxon distance of presence rows
 #' @noRd
 mpd_mntd <- function(P, dis, which = c("mpd", "mntd")) {
   which <- match.arg(which)
@@ -71,13 +71,16 @@ mpd_mntd <- function(P, dis, which = c("mpd", "mntd")) {
 #' @noRd
 make_ultrametric <- function(tree, tol) {
   ntip <- ape::Ntip(tree)
-  d    <- ape::node.depth.edgelength(tree)[seq_len(ntip)]
+  d    <- ape::node.depth.edgelength(tree)[seq_len(ntip)] #get distance from nodes or tips to root
   if (!ape::is.ultrametric(tree, tol = tol))
     stop(sprintf(paste0("The tree is not ultrametric within ultrametric_tol = %g ",
-                        "(root-to-tip distances from %g to %g)."), tol, min(d), max(d)),
+                        "(root-to-tip distances differ by %.3g, i.e. %.3g relative to the ",
+                        "longest one). Increase 'ultrametric_tol' or make the tree ultrametric ",
+                        "(e.g. phytools::force.ultrametric(tree, method = \"extend\"))."),
+                 tol, max(d) - min(d), (max(d) - min(d)) / max(d)),
          call. = FALSE)
-  term <- tree$edge[, 2] <= ntip
-  tree$edge.length[term] <- tree$edge.length[term] + (max(d) - d[tree$edge[term, 2]])
+  term <- tree$edge[, 2] <= ntip # get terminal edge (edge for which children = species)
+  tree$edge.length[term] <- tree$edge.length[term] + (max(d) - d[tree$edge[term, 2]]) # adjust terminal branch such that all distances from root to tips are the same. 
   tree
 }
 
@@ -87,14 +90,14 @@ make_ultrametric <- function(tree, tol) {
 #' a list with this data frame and the completed matrix.
 #' @noRd
 metric_result <- function(pc, values, return_completed) {
-  df <- cbind(pc$counts, as.data.frame(values, optional = TRUE))
+  df <- cbind(pc$counts, as.data.frame(values, optional = TRUE)) # transform list in dataframe with each element of the list as column.
   rownames(df) <- NULL
   if (!return_completed) return(df)
   list(metrics   = df,
        completed = completed_matrix(pc$sp_tips, pc$added, pc$tree, pc$taxa, pc$ids))
 }
 
-#' Stop if a suggested package is not installed
+#' Stop if a suggested package is needed and not installed
 #' @noRd
 need_package <- function(pkg, fun) {
   if (!requireNamespace(pkg, quietly = TRUE))
@@ -113,7 +116,7 @@ need_package <- function(pkg, fun) {
 #' 
 #' \describe{
 #'   \item{\code{mrPD()}}{Faith's phylogenetic diversity;}
-#'   \item{\code{mrMPD()}}{mean pairwise distance);}
+#'   \item{\code{mrMPD()}}{mean pairwise distance;}
 #'   \item{\code{mrMNTD()}}{mean nearest taxon distance;}
 #'   \item{\code{mrPSV()}}{phylogenetic species variability;}
 #'   \item{\code{mrVPD()}}{variance of the pairwise phylogenetic distances;}
@@ -123,22 +126,26 @@ need_package <- function(pkg, fun) {
 #'     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 #' }
 #' MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
-#' otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al, 2010).
+#' otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al. 2010).
 #' \code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
 #' \code{mrHill()} the package \pkg{entropart}.
+#' The tree should be ultrametric (see \code{\link{mrPD_input_format}}). If it is
+#' not, within \code{ultrametric_tol}, all the functions give a warning, except
+#' \code{mrHill()}, which stops, because \pkg{entropart} needs an ultrametric
+#' tree.
 #'
 #' @inheritParams mrca_completion
 #' @param include_root Logical. If \code{TRUE} (default), the PD includes the
 #'   branches from the root of the tree to the MRCA of the community.
 #' @param q Numeric vector, orders of the Hill numbers.
-#' @param n_cores Number of cores used internally by \pkg{entropart}. Default
-#'   is 2, like entropart.
+#' @param n_cores Number of cores used internally by \pkg{entropart}. Default: getOption("mc.cores", 2L) 
+#' 
 #' @param return_completed Logical. If \code{TRUE}, the completed community matrix
 #'   is also returned (see \code{\link{mrca_completion}}).
 #' @return If \code{return_completed = FALSE}, a data frame with one row per
-#'   community: \code{community}, \code{spec_tot}, \code{n_spec},
-#'   \code{n_added_spec}, \code{n_not_added_spec} (see
-#'   \code{\link{mrca_completion}}) and the metric (\code{PD}, \code{MPD},
+#'   community: \code{community}, \code{n_total}, \code{n_species},
+#'   \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
+#'   (see \code{\link{mrca_completion}}), and the metric (\code{PD}, \code{MPD},
 #'   \code{MNTD}, \code{PSV}, \code{VPD}, \code{PE}, or one column
 #'   \code{Hill_q} per order). If \code{return_completed = TRUE}, a list with
 #'   this data frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
@@ -196,9 +203,9 @@ mrMPD <- function(commu_mat, taxo_df, tree,
                   ultrametric_tol = .Machine$double.eps^0.5, verbose = TRUE,
                   return_completed = FALSE) {
   pc  <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
-  U   <- sort(unique(unlist(pc$sets)))
-  dis <- tip_distances(pc$tree, U)
-  P   <- presence_tips(pc$sets, U, pc$tree, pc$ids)
+  U   <- sort(unique(unlist(pc$sets))) #all the species in the community
+  dis <- tip_distances(pc$tree, U) #get the cophenetic distance of the communities species in tree
+  P   <- presence_tips(pc$sets, U, pc$tree, pc$ids) #make presence/absence matrix from list of species and list of commuities
   metric_result(pc, list(MPD = mpd_mntd(P, dis, "mpd")), return_completed)
 }
 
@@ -225,7 +232,7 @@ mrPSV <- function(commu_mat, taxo_df, tree,
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
   K  <- nrow(P)
-  # psv() needs at least two communities: the first one is duplicated, then dropped;
+  # psv() of picante needs at least two communities: in case there is only one, we duplicate the first community, then drop it;
   # with fewer than 2 species in all the communities, PSV is NA
   psv <- if (length(U) < 2) rep(NA_real_, K) else
     picante::psv(P[c(seq_len(K), 1L), , drop = FALSE], tree_of_tips(pc$tree, U),
@@ -262,7 +269,7 @@ mrPE <- function(commu_mat, taxo_df, tree,
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
-  pe <- phyloregion::phylo_endemism(Matrix::Matrix(P, sparse = TRUE), pc$tree)
+  pe <- phyloregion::phylo_endemism(Matrix::Matrix(P, sparse = TRUE), pc$tree) # using sparse matrix to reduce memmory usage
   metric_result(pc, list(PE = as.numeric(pe[pc$ids])), return_completed)
 }
 
@@ -277,15 +284,19 @@ mrHill <- function(commu_mat, taxo_df, tree,
   need_package("entropart", "mrHill")
   if (!is.numeric(q) || !length(q)) stop("'q' must be a numeric vector.", call. = FALSE)
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
-  pp <- entropart::Preprocess.Tree(make_ultrametric(pc$tree, ultrametric_tol))
+  ## preprocessing tree :
+  ## Preprocess.Tree does not have tolerance regarding ultrametrism of the tree :
+  ## we force it as ultrametric (error if departure from ultrametrism is higher than  ultrametric_tol).
+  pp <- entropart::Preprocess.Tree(make_ultrametric(pc$tree, ultrametric_tol)) 
 
-  # cores used internally by entropart (parallel::mclapply), during this call only
+  # cores used internally by entropart (parallel::mclapply),
+  # on windows, forcing n_cores = 1 as fork process does not exist on windows. 
   if (.Platform$OS.type == "windows") n_cores <- 1L
-  old <- options(mc.cores = n_cores)
-  on.exit(options(old), add = TRUE)
+  old <- options(mc.cores = n_cores) # keeping the old n_cores optipns
+  on.exit(options(old), add = TRUE)  # restores the option mc.cores on exist
 
   lab <- pc$tree$tip.label
-  out <- vapply(pc$sets, function(s) {
+  out <- vapply(pc$sets, function(s) { # compute hills for each community
     if (length(s) == 0) return(rep(NA_real_, length(q)))
     if (length(s) == 1) return(rep(1, length(q)))          # entropart needs 2 species
     ps <- stats::setNames(rep(1 / length(s), length(s)), lab[s])
@@ -293,6 +304,6 @@ mrHill <- function(commu_mat, taxo_df, tree,
                                      CheckArguments = FALSE)$Total), numeric(1))
   }, numeric(length(q)))
   out <- matrix(out, nrow = length(pc$sets), byrow = TRUE,
-                dimnames = list(NULL, paste0("Hill_q", q)))
+                dimnames = list(NULL, paste0("Hill_q", q))) # get a matrix with column = hills for each q, and line = community
   metric_result(pc, as.data.frame(out), return_completed)
 }

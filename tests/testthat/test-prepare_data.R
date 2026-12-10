@@ -107,11 +107,32 @@ test_that("names with spaces are harmonised", {
   tr <- tree_test
   tr$tip.label <- sub("_", " ", tr$tip.label)
   res <- mrca_completion(comm_species, taxo_test, tr, verbose = FALSE)
-  expect_equal(res$counts$n_spec, unname(rowSums(comm_species)))
+  expect_equal(res$counts$n_species, unname(rowSums(comm_species)))
 })
 
 test_that("invalid taxo_lvl gives an error", {
   for (bad in list("species", character(0), NA_character_, 1, c("genus", "class")))
     expect_error(mrca_completion(comm_species, taxo_test, tree_test, taxo_lvl = bad,
                                  verbose = FALSE), "taxo_lvl")
+})
+test_that("logical community matrices are accepted", {
+  expect_equal(mrPD(comm_species > 0, taxo_test, tree_test, verbose = FALSE),
+               mrPD(comm_species, taxo_test, tree_test, verbose = FALSE))
+  comm <- one_comm("Aphia_minuta", "complex_Gobius_niger_Sparus_aurata",
+                   "complex_Sparus_aurata_Gobius_niger") > 0
+  expect_equal(mrca_completion(comm, taxo_test, tree_test, verbose = FALSE)$counts$n_total, 2)
+})
+
+test_that("a non numeric matrix with merged complexes gives a clear error", {
+  comm <- one_comm("complex_Gobius_niger_Sparus_aurata", "complex_Sparus_aurata_Gobius_niger")
+  storage.mode(comm) <- "character"
+  expect_error(mrca_completion(comm, taxo_test, tree_test), "must be numeric or logical")
+})
+
+test_that("NA or negative branch lengths give an error", {
+  tr <- tree_test
+  tr$edge.length[3] <- NA
+  expect_error(mrca_completion(comm_species, taxo_test, tr), "missing \\(NA\\) branch lengths")
+  tr$edge.length[3] <- -1
+  expect_error(mrca_completion(comm_species, taxo_test, tr), "negative branch lengths")
 })
