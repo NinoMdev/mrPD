@@ -85,6 +85,35 @@ test_that("observed values are those of the raw metric functions", {
   res <- suppressWarnings(mrsesMNTD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
                    swap_iterations = n_swap, verbose = FALSE))
   expect_equal(res$MNTD, mrMNTD(comm_mixed, taxo_test, tree_test, verbose = FALSE)$MNTD)
+  set.seed(4)
+  res <- suppressWarnings(mrsesPSV(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                   swap_iterations = n_swap, verbose = FALSE))
+  expect_equal(res$PSV, mrPSV(comm_mixed, taxo_test, tree_test, verbose = FALSE)$PSV)
+  set.seed(4)
+  res <- suppressWarnings(mrsesVPD(comm_mixed, taxo_test, tree_test, n_sim = n_sim,
+                   swap_iterations = n_swap, verbose = FALSE))
+  expect_equal(res$VPD, mrVPD(comm_mixed, taxo_test, tree_test, verbose = FALSE)$VPD)
+})
+
+test_that("the null values of PSV and VPD are those of the raw metric functions", {
+  # with n_sim null communities, the null mean and sd are those of mrPSV() and
+  # mrVPD() applied to the null communities: checked on species only, where the
+  # null communities are those of the independent swap
+  for (m in c("PSV", "VPD")) {
+    fun <- get(paste0("mrses", m))
+    set.seed(12)
+    res <- suppressWarnings(fun(comm_species, taxo_test, tree_test, n_sim = n_sim,
+                                swap_iterations = n_swap, verbose = FALSE))
+    B <- (comm_species > 0) * 1L
+    set.seed(12)
+    null <- vapply(seq_len(n_sim), function(i) {
+      R <- mrPD:::randomize_block(B, n_swap, mrPD:::can_swap(B))
+      get(paste0("mr", m))(R, taxo_test, tree_test, verbose = FALSE)[[m]]
+    }, numeric(nrow(B)))
+    expect_equal(res$null_mean, unname(rowMeans(null)))
+    expect_equal(res$null_sd, unname(apply(null, 1, stats::sd)))
+    expect_equal(res[[paste0("ses", m)]], (res[[m]] - res$null_mean) / res$null_sd)
+  }
 })
 
 test_that("SES = (observed - null mean) / null sd on mixed-resolution communities", {
@@ -113,6 +142,16 @@ test_that("the result has the expected structure", {
   expect_identical(names(res$metrics),
                    c("community", "n_total", "n_species", "n_partial", "n_added", "n_not_added",
                      "n_completed", "PD", "sesPD", "null_mean", "null_sd", "obs_rank", "obs_p"))
+  for (m in c("PSV", "VPD")) {
+    set.seed(7)
+    res <- suppressWarnings(get(paste0("mrses", m))(comm_mixed, taxo_test, tree_test,
+                                                    n_sim = n_sim, swap_iterations = n_swap,
+                                                    verbose = FALSE))
+    expect_identical(names(res),
+                     c("community", "n_total", "n_species", "n_partial", "n_added",
+                       "n_not_added", "n_completed", m, paste0("ses", m), "null_mean",
+                       "null_sd", "obs_rank", "obs_p"))
+  }
 })
 
 

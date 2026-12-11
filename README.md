@@ -58,16 +58,12 @@ remotes::install_github("NinoMdev/mrPD")
 ```
 
 mrPD requires R (>= 4.0.0) and the packages ape, picante, stats and utils,
-installed automatically with it. Two functions need suggested packages, which
-are not installed with mrPD because of their many dependencies:
-
-* `mrPE()` needs phyloregion and Matrix;
-* `mrHill()` needs entropart.
-
-Install them only if you need these functions:
+installed automatically with it. `mrPE()` needs the suggested packages
+phyloregion and Matrix, which are not installed with mrPD because of their many
+dependencies. Install them only if you need this function:
 
 ``` r
-install.packages(c("phyloregion", "Matrix", "entropart"))
+install.packages(c("phyloregion", "Matrix"))
 ```
 
 ## Input data
@@ -124,8 +120,8 @@ analysis.
 | --- | --- |
 | `build_taxo()` | Add the complexes of candidate species to the taxonomy |
 | `mrca_completion()` | Complete the communities by MRCA completion |
-| `mrPD()`, `mrMPD()`, `mrMNTD()`, `mrPSV()`, `mrVPD()`, `mrPE()`, `mrHill()` | Phylogenetic metrics of the completed communities |
-| `mrsesPD()`, `mrsesMPD()`, `mrsesMNTD()` | Standardised effect sizes against the null model |
+| `mrPD()`, `mrMPD()`, `mrMNTD()`, `mrPSV()`, `mrVPD()`, `mrPE()` | Phylogenetic metrics of the completed communities |
+| `mrsesPD()`, `mrsesMPD()`, `mrsesMNTD()`, `mrsesPSV()`, `mrsesVPD()` | Standardised effect sizes against the null model |
 
 ## Citation
 

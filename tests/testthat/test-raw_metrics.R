@@ -40,28 +40,6 @@ test_that("mrPE() equals phyloregion::phylo_endemism() on species only", {
                unname(ref[rownames(comm_species)]))
 })
 
-test_that("mrHill() equals entropart::PhyloDiversity() on species only", {
-  skip_if_not_installed("entropart")
-  pp  <- entropart::Preprocess.Tree(tree_test)
-  ref <- t(apply(comm_species, 1, function(x) {
-    sp <- names(x)[x > 0]
-    ps <- stats::setNames(rep(1 / length(sp), length(sp)), sp)
-    vapply(c(1, 2), function(q)
-      entropart::PhyloDiversity(ps, q = q, Tree = pp, CheckArguments = FALSE)$Total,
-      numeric(1))
-  }))
-  res <- mrHill(comm_species, taxo_test, tree_test, q = c(1, 2), n_cores = 1, verbose = FALSE)
-  expect_equal(res$Hill_q1, unname(ref[, 1]))
-  expect_equal(res$Hill_q2, unname(ref[, 2]))
-})
-
-test_that("mrHill() restores the option mc.cores", {
-  skip_if_not_installed("entropart")
-  old <- getOption("mc.cores")
-  mrHill(comm_species, taxo_test, tree_test, n_cores = 1, verbose = FALSE)
-  expect_identical(getOption("mc.cores"), old)
-})
-
 test_that("metrics are computed on the completed communities", {
   # genus_Gobius is completed with Gobius_niger, its first species in taxo_test
   comm <- one_comm("Sparus_aurata", "Aphia_minuta", "genus_Gobius")
@@ -82,7 +60,7 @@ test_that("metrics are computed on the completed communities", {
                stats::var(d[lower.tri(d)]))
 })
 
-test_that("mrPE() and mrHill() are computed on the completed communities", {
+test_that("mrPE() is computed on the completed communities", {
   # PE depends on all the communities: two communities are used.
   # s1: genus_Gobius is completed with Gobius_niger, its first species in taxo_test;
   # s2: genus_Gobius is not added, its MRCA clade holding Gobius_paganellus
@@ -99,17 +77,6 @@ test_that("mrPE() and mrHill() are computed on the completed communities", {
   expect_equal(mrPE(comm, taxo_test, tree_test, verbose = FALSE)$PE,
                unname(phyloregion::phylo_endemism(Matrix::Matrix(ref, sparse = TRUE),
                                                   tree_test)[rownames(ref)]))
-  skip_if_not_installed("entropart")
-  pp  <- entropart::Preprocess.Tree(tree_test)
-  res <- mrHill(comm, taxo_test, tree_test, q = c(1, 2), n_cores = 1, verbose = FALSE)
-  for (k in seq_len(nrow(ref))) {
-    sp <- colnames(ref)[ref[k, ] > 0]
-    ps <- stats::setNames(rep(1 / length(sp), length(sp)), sp)
-    for (q in c(1, 2))
-      expect_equal(res[[paste0("Hill_q", q)]][k],
-                   unname(entropart::PhyloDiversity(ps, q = q, Tree = pp,
-                                                    CheckArguments = FALSE)$Total))
-  }
 })
 
 # Columns of the counts, shared by all the metric functions
@@ -137,13 +104,10 @@ test_that("the result has the expected structure", {
   check_structure(mrVPD, "VPD")
 })
 
-test_that("the results of mrPE() and mrHill() have the expected structure", {
+test_that("the result of mrPE() has the expected structure", {
   skip_if_not_installed("phyloregion")
   skip_if_not_installed("Matrix")
   check_structure(mrPE, "PE")
-  skip_if_not_installed("entropart")
-  check_structure(mrHill, c("Hill_q1", "Hill_q2"), q = c(1, 2), n_cores = 1)
-  check_structure(mrHill, "Hill_q0", q = 0, n_cores = 1)
 })
 
 test_that("metrics needing several species give NA for small communities", {
@@ -184,26 +148,8 @@ test_that("every metric function passes taxo_lvl on", {
   check_taxo_lvl(mrVPD)
 })
 
-test_that("mrPE() and mrHill() pass taxo_lvl on", {
+test_that("mrPE() passes taxo_lvl on", {
   skip_if_not_installed("phyloregion")
   skip_if_not_installed("Matrix")
   check_taxo_lvl(mrPE)
-  skip_if_not_installed("entropart")
-  check_taxo_lvl(mrHill, n_cores = 1)
-})
-
-test_that("mrHill() stops on a tree that is not ultrametric", {
-  skip_if_not_installed("entropart")
-  tr <- tree_test
-  tr$edge.length[1] <- tr$edge.length[1] + 0.5
-  expect_error(suppressWarnings(mrHill(comm_species, taxo_test, tr, n_cores = 1,
-                                       verbose = FALSE)),
-               "not ultrametric within ultrametric_tol")
-})
-
-test_that("invalid q gives an error", {
-  skip_if_not_installed("entropart")
-  for (bad in list(numeric(0), "1", c(1, NA), c(1, Inf), c(1, 1)))
-    expect_error(mrHill(comm_species, taxo_test, tree_test, q = bad, n_cores = 1,
-                        verbose = FALSE), "'q' must be")
 })

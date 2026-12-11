@@ -58,7 +58,7 @@ check_count <- function(x, name, min) {
 #' species) and the block of the partially assigned taxa (communities x taxa) are
 #' randomised independently with the independent swap algorithm, then each null
 #' community is completed by MRCA completion.
-#' @param metric "PD", "MPD" or "MNTD".
+#' @param metric "PD", "MPD", "MNTD", "PSV" or "VPD".
 #' @noRd
 ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_iterations,
                        include_root, ultrametric_tol, verbose, return_completed) {
@@ -77,6 +77,14 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
     MNTD = {
       dis <- tip_distances(pc$tree, U)
       function(sets) mpd_mntd(presence_tips(sets, U, pc$tree, pc$ids), dis, tolower(metric))
+    },
+    PSV  = {
+      tree_U <- if (length(U) >= 2) tree_of_tips(pc$tree, U)
+      function(sets) psv_of_presence(presence_tips(sets, U, pc$tree, pc$ids), tree_U)
+    },
+    VPD  = {
+      dis <- tip_distances(pc$tree, U)
+      function(sets) vpd_of_sets(sets, dis, pc$tree$tip.label)
     })
 
   obs <- metric_fun(pc$sets) #obs metric
@@ -147,7 +155,9 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' \describe{
 #'   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
 #'   \item{\code{mrsesMPD()}}{mean pairwise distance;}
-#'   \item{\code{mrsesMNTD()}}{mean nearest taxon distance.}
+#'   \item{\code{mrsesMNTD()}}{mean nearest taxon distance;}
+#'   \item{\code{mrsesPSV()}}{phylogenetic species variability;}
+#'   \item{\code{mrsesVPD()}}{variance of the pairwise phylogenetic distances.}
 #' }
 #' Null model: the block of the species assigned to species (communities x
 #' species) and the block of the partially assigned taxa (communities x taxa,
@@ -162,7 +172,10 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' A block in which no swap is possible (no two communities differ in opposite
 #' ways, e.g. all the communities hold the same partially assigned BEs) is kept
 #' as observed, with a warning. Communities whose null values have no variance
-#' get an SES of \code{NA}, with a warning.
+#' get an SES of \code{NA}, with a warning. As for the observed values (see
+#' \code{\link{raw_metrics}}), MPD, MNTD and PSV need at least 2 species and VPD
+#' at least 3: a null community with fewer species gives \code{NA}, which is
+#' left out of the null values.
 #'
 #' Computing time grows with \code{n_sim} x \code{swap_iterations}; with the
 #' default values, expect several minutes on large data sets. A progress bar is
@@ -174,8 +187,9 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' @return If \code{return_completed = FALSE}, a data frame with one row per
 #'   community: \code{community}, \code{n_total}, \code{n_species},
 #'   \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
-#'   (see \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD} or
-#'   \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}),
+#'   (see \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD},
+#'   \code{MNTD}, \code{PSV} or \code{VPD}), its SES (\code{sesPD}, \code{sesMPD},
+#'   \code{sesMNTD}, \code{sesPSV} or \code{sesVPD}),
 #'   the mean and standard deviation of the null values (\code{null_mean},
 #'   \code{null_sd}), the rank of the observed value among the observed and
 #'   null values (\code{obs_rank}) and its quantile (\code{obs_p} = obs_rank /
@@ -214,6 +228,8 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' mrsesPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 #' mrsesMPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 #' mrsesMNTD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+#' mrsesPSV(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+#' mrsesVPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 #' @name ses_metrics
 NULL
 
@@ -247,5 +263,27 @@ mrsesMNTD <- function(commu_mat, taxo_df, tree,
                       ultrametric_tol = .Machine$double.eps^0.5,
                       verbose = TRUE, return_completed = FALSE) {
   ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MNTD", n_sim, swap_iterations, TRUE,
+             ultrametric_tol, verbose, return_completed)
+}
+
+#' @rdname ses_metrics
+#' @export
+mrsesPSV <- function(commu_mat, taxo_df, tree,
+                     taxo_lvl = c("genus", "family", "complex"),
+                     n_sim = 999, swap_iterations = 2000,
+                     ultrametric_tol = .Machine$double.eps^0.5,
+                     verbose = TRUE, return_completed = FALSE) {
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PSV", n_sim, swap_iterations, TRUE,
+             ultrametric_tol, verbose, return_completed)
+}
+
+#' @rdname ses_metrics
+#' @export
+mrsesVPD <- function(commu_mat, taxo_df, tree,
+                     taxo_lvl = c("genus", "family", "complex"),
+                     n_sim = 999, swap_iterations = 2000,
+                     ultrametric_tol = .Machine$double.eps^0.5,
+                     verbose = TRUE, return_completed = FALSE) {
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "VPD", n_sim, swap_iterations, TRUE,
              ultrametric_tol, verbose, return_completed)
 }

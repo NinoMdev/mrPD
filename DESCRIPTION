@@ -13,7 +13,6 @@ Imports:
     stats, 
     utils
 Suggests:
-    entropart,
     Matrix,
     phyloregion,
     testthat (>= 3.0.0)

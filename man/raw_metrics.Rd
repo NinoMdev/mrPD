@@ -8,7 +8,6 @@
 \alias{mrPSV}
 \alias{mrVPD}
 \alias{mrPE}
-\alias{mrHill}
 \title{Phylogenetic metrics of MRCA-completed communities}
 \usage{
 mrPD(
@@ -71,18 +70,6 @@ mrPE(
   verbose = TRUE,
   return_completed = FALSE
 )
-
-mrHill(
-  commu_mat,
-  taxo_df,
-  tree,
-  taxo_lvl = c("genus", "family", "complex"),
-  q = c(1, 2),
-  n_cores = getOption("mc.cores", 2L),
-  ultrametric_tol = .Machine$double.eps^0.5,
-  verbose = TRUE,
-  return_completed = FALSE
-)
 }
 \arguments{
 \item{commu_mat}{Matrix or data frame of communities (rows) x BEs (columns),
@@ -108,28 +95,20 @@ branches from the root of the tree to the MRCA of the community.}
 
 \item{ultrametric_tol}{Tolerance used to check that the tree is ultrametric
 (see \code{\link[ape]{is.ultrametric}}). If the tree is not ultrametric
-within this tolerance, a warning is given, except by \code{\link{mrHill}}(),
-which stops: \pkg{entropart} needs an ultrametric tree. Within the tolerance,
-\code{mrHill()} extends the terminal branches so that the tree is exactly
-ultrametric.}
+within this tolerance, a warning is given.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages report ignored species and
 BEs and created complexes.}
 
 \item{return_completed}{Logical. If \code{TRUE}, the completed community matrix
 is also returned (see \code{\link{mrca_completion}}).}
-
-\item{q}{Numeric vector of distinct orders of the Hill numbers.}
-
-\item{n_cores}{Number of cores used internally by \pkg{entropart}. Default: getOption("mc.cores", 2L)}
 }
 \value{
 If \code{return_completed = FALSE}, a data frame with one row per
   community: \code{community}, \code{n_total}, \code{n_species},
   \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
   (see \code{\link{mrca_completion}}), and the metric (\code{PD}, \code{MPD},
-  \code{MNTD}, \code{PSV}, \code{VPD}, \code{PE}, or one column
-  \code{Hill_q} per order). If \code{return_completed = TRUE}, a list with
+  \code{MNTD}, \code{PSV}, \code{VPD} or \code{PE}). If \code{return_completed = TRUE}, a list with
   this data frame (\code{metrics}) and the \link[=mrPD_glossary]{completed matrix} (\code{completed}).
 }
 \description{
@@ -147,18 +126,13 @@ added \link[=mrPD_glossary]{BEs}), in presence / absence:
   \item{\code{mrPSV()}}{phylogenetic species variability;}
   \item{\code{mrVPD()}}{variance of the pairwise phylogenetic distances;}
   \item{\code{mrPE()}}{phylogenetic endemism (\code{phyloregion::phylo_endemism}),
-    computed on all the communities together;}
-  \item{\code{mrHill()}}{phylogenetic Hill numbers of orders \code{q} (Chao et al.
-    2010; \code{entropart::PhyloDiversity}), on the whole tree.}
+    computed on all the communities together.}
 }
 MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
-otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al. 2010).
-\code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
-\code{mrHill()} the package \pkg{entropart}.
+otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the \pkg{picante} package (Kembel et al. 2010).
+\code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix}.
 The tree should be ultrametric (see \code{\link{mrPD_input_format}}). If it is
-not, within \code{ultrametric_tol}, all the functions give a warning, except
-\code{mrHill()}, which stops, because \pkg{entropart} needs an ultrametric
-tree.
+not, within \code{ultrametric_tol}, all the functions give a warning.
 }
 \examples{
 tree <- ape::read.tree(text = paste0(
@@ -181,16 +155,12 @@ mrMNTD(comm, taxo, tree)
 mrPSV(comm, taxo, tree)
 mrVPD(comm, taxo, tree, return_completed = TRUE)
 \donttest{
-# mrPE() and mrHill() need suggested packages, longer to load
+# mrPE() needs suggested packages, longer to load
 if (requireNamespace("phyloregion", quietly = TRUE) &&
     requireNamespace("Matrix", quietly = TRUE)) mrPE(comm, taxo, tree)
-if (requireNamespace("entropart", quietly = TRUE)) mrHill(comm, taxo, tree, n_cores = 1)
 }
 }
 \references{
-Chao, A., Chiu, C.-H. and Jost, L. (2010) Phylogenetic diversity measures based
-on Hill numbers. Philosophical Transactions of the Royal Society B 365,
-3599-3609.
 Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
 integrating phylogenies and ecology. Bioinformatics 26, 1463-1464.
 \doi{10.1093/bioinformatics/btq166}

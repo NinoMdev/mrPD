@@ -34,10 +34,7 @@ other levels are reported in \code{unused}.}
 
 \item{ultrametric_tol}{Tolerance used to check that the tree is ultrametric
 (see \code{\link[ape]{is.ultrametric}}). If the tree is not ultrametric
-within this tolerance, a warning is given, except by \code{\link{mrHill}}(),
-which stops: \pkg{entropart} needs an ultrametric tree. Within the tolerance,
-\code{mrHill()} extends the terminal branches so that the tree is exactly
-ultrametric.}
+within this tolerance, a warning is given.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages report ignored species and
 BEs and created complexes.}

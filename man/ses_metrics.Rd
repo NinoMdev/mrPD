@@ -5,6 +5,8 @@
 \alias{mrsesPD}
 \alias{mrsesMPD}
 \alias{mrsesMNTD}
+\alias{mrsesPSV}
+\alias{mrsesVPD}
 \title{Standardised effect sizes of phylogenetic metrics of MRCA-completed communities}
 \usage{
 mrsesPD(
@@ -33,6 +35,30 @@ mrsesMPD(
 )
 
 mrsesMNTD(
+  commu_mat,
+  taxo_df,
+  tree,
+  taxo_lvl = c("genus", "family", "complex"),
+  n_sim = 999,
+  swap_iterations = 2000,
+  ultrametric_tol = .Machine$double.eps^0.5,
+  verbose = TRUE,
+  return_completed = FALSE
+)
+
+mrsesPSV(
+  commu_mat,
+  taxo_df,
+  tree,
+  taxo_lvl = c("genus", "family", "complex"),
+  n_sim = 999,
+  swap_iterations = 2000,
+  ultrametric_tol = .Machine$double.eps^0.5,
+  verbose = TRUE,
+  return_completed = FALSE
+)
+
+mrsesVPD(
   commu_mat,
   taxo_df,
   tree,
@@ -72,10 +98,7 @@ branches from the root of the tree to the MRCA of the community.}
 
 \item{ultrametric_tol}{Tolerance used to check that the tree is ultrametric
 (see \code{\link[ape]{is.ultrametric}}). If the tree is not ultrametric
-within this tolerance, a warning is given, except by \code{\link{mrHill}}(),
-which stops: \pkg{entropart} needs an ultrametric tree. Within the tolerance,
-\code{mrHill()} extends the terminal branches so that the tree is exactly
-ultrametric.}
+within this tolerance, a warning is given.}
 
 \item{verbose}{Logical. If \code{TRUE}, messages report ignored species and
 BEs and created complexes.}
@@ -87,8 +110,9 @@ is also returned (see \code{\link{mrca_completion}}).}
 If \code{return_completed = FALSE}, a data frame with one row per
   community: \code{community}, \code{n_total}, \code{n_species},
   \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
-  (see \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD} or
-  \code{MNTD}), its SES (\code{sesPD}, \code{sesMPD} or \code{sesMNTD}),
+  (see \code{\link{mrca_completion}}), the observed metric (\code{PD}, \code{MPD},
+  \code{MNTD}, \code{PSV} or \code{VPD}), its SES (\code{sesPD}, \code{sesMPD},
+  \code{sesMNTD}, \code{sesPSV} or \code{sesVPD}),
   the mean and standard deviation of the null values (\code{null_mean},
   \code{null_sd}), the rank of the observed value among the observed and
   null values (\code{obs_rank}) and its quantile (\code{obs_p} = obs_rank /
@@ -104,11 +128,13 @@ If \code{return_completed = FALSE}, a data frame with one row per
 These functions complete the community matrix with \code{\link{mrca_completion}},
 compute a phylogenetic metric for each completed community (see
 \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante}( Kembel et al, 2010):
+null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante} (Kembel et al, 2010):
 \describe{
   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
   \item{\code{mrsesMPD()}}{mean pairwise distance;}
-  \item{\code{mrsesMNTD()}}{mean nearest taxon distance.}
+  \item{\code{mrsesMNTD()}}{mean nearest taxon distance;}
+  \item{\code{mrsesPSV()}}{phylogenetic species variability;}
+  \item{\code{mrsesVPD()}}{variance of the pairwise phylogenetic distances.}
 }
 Null model: the block of the species assigned to species (communities x
 species) and the block of the partially assigned taxa (communities x taxa,
@@ -124,7 +150,10 @@ values. Use \code{\link{set.seed}} beforehand for reproducible results.
 A block in which no swap is possible (no two communities differ in opposite
 ways, e.g. all the communities hold the same partially assigned BEs) is kept
 as observed, with a warning. Communities whose null values have no variance
-get an SES of \code{NA}, with a warning.
+get an SES of \code{NA}, with a warning. As for the observed values (see
+\code{\link{raw_metrics}}), MPD, MNTD and PSV need at least 2 species and VPD
+at least 3: a null community with fewer species gives \code{NA}, which is
+left out of the null values.
 
 Computing time grows with \code{n_sim} x \code{swap_iterations}; with the
 default values, expect several minutes on large data sets. A progress bar is
@@ -150,6 +179,8 @@ set.seed(1)
 mrsesPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 mrsesMPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 mrsesMNTD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+mrsesPSV(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+mrsesVPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 }
 \references{
 Gotelli, N.J. (2000) Null model analysis of species co-occurrence patterns.
