@@ -105,8 +105,8 @@ test_that("the null values are those of the raw metric on randomised matrices", 
     sw <- mrPD:::can_randomize(B, nm)
     set.seed(14)
     null <- vapply(seq_len(n_sim), function(i)
-      mrPD(mrPD:::randomize_block(B, nm, n_swap, sw), taxo_test, tree_test,
-           verbose = FALSE)$PD, numeric(nrow(B)))
+      suppressWarnings(mrPD(mrPD:::randomize_block(B, nm, n_swap, sw), taxo_test, tree_test,
+           verbose = FALSE))$PD, numeric(nrow(B)))
     expect_equal(res$null_mean, unname(rowMeans(null)))
     expect_equal(res$null_sd, unname(apply(null, 1, stats::sd)))
   }

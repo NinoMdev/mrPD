@@ -1,0 +1,250 @@
+---
+title: "Getting started with mrPD"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with mrPD}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+mrPD computes phylogenetic diversity metrics of communities of mixed taxonomic
+resolution, in which some biological entities (BEs) are assigned to species and
+others only to a genus, a family, an order or a list of candidate species. This
+vignette shows a complete analysis on the example data set. The method itself
+is described in `vignette("method", package = "mrPD")`.
+
+```{r load}
+library(mrPD)
+```
+
+For a more detailed documentation on input data format, see `?mrPD_input_format`.
+Specific terms used in the package are defined in `?mrPD_glossary`.
+
+## 1. Input data
+
+Every function of mrPD takes the same three objects: a community matrix, a
+taxonomy and a rooted, ultrametric phylogenetic tree. The example data set holds
+50 simulated communities of Mediterranean fishes monitored by environmental DNA
+metabarcoding.
+
+### Community matrix
+
+Communities are in rows and BEs in columns. Values are presence / absence or
+abundances (all the metrics are computed in presence / absence).
+
+```{r comm}
+dim(example_comm)
+example_comm[1:5, c(1:3, 300:302)]
+```
+
+The name of each column gives the assignment level of the BE:
+
+| Column name | Assignment |
+| --- | --- |
+| `Genus_species` | species |
+| `genus_Genus` | genus |
+| `family_Family` | family |
+| `order_Order` | order |
+| `complex_Genus_species1_Genus_species2` | list of candidate species |
+| `complex_XX` | complex already defined in the taxonomy, under the name 'complex_XX' in the genus column |
+
+```{r levels}
+cn <- colnames(example_comm)
+table(ifelse(grepl("^(genus|family|order|complex)_", cn), sub("_.*$", "", cn),
+             "species"))
+```
+
+Several BEs assigned to the same species or taxon can be told apart by a suffix
+(`Gobius_niger_BE1`, `genus_Gobius_BE2`); they count once in a community.
+Suffixes are not allowed for complexes.
+
+If your data are in a tibble or in a data frame with the community names in a
+column, give them row names first, e.g. with `tibble::column_to_rownames()`.
+
+### Taxonomy
+
+A data frame with the columns `species`, `genus`, `family` and `order`, with
+one row per species of the tree. Other columns are ignored (such as `class` in this example).
+
+```{r taxo}
+head(example_taxo, 3)
+```
+
+### Phylogenetic tree
+
+A rooted tree of class `phylo` with branch lengths, whose tip labels are the
+species names. It should be ultrametric (a dated tree): mrPD gives a warning if
+it is not.
+
+```{r tree}
+example_phylo
+ape::is.ultrametric(example_phylo)
+```
+
+
+
+## 2. Check the completion
+
+Before computing any metric, look at how the communities are completed with
+`mrca_completion()`. It returns the completed matrix and reports how each
+community was completed.
+
+```{r completion}
+res <- mrca_completion(example_comm, example_taxo, example_phylo)
+names(res)
+```
+
+`counts` gives, for each community, the number of species (`n_species`) and of
+partially assigned taxa (`n_partial`), how many of these taxa were added
+(`n_added`) or not (`n_not_added`, their clade being already represented in the community), and
+the number of species of the completed community (`n_completed`), on which the
+metrics are computed:
+
+```{r counts}
+head(res$counts)
+```
+
+`complexes` lists the complexes created from the lists of candidate species,
+and the name they take in the completed matrix:
+
+```{r complexes}
+res$complexes[, c("be", "complex")]
+```
+
+`unused` lists the BEs that could not be used, with the reason. It is empty
+for the example data. In your own data, check it carefully: a misspelt species,
+a species absent from the tree or a taxon absent from the taxonomy is not used.
+
+```{r unused}
+res$unused
+```
+
+For instance, with a misspelt species and a BE assigned to order while the `taxo_lvl`
+argument of `mrca_completion()` does not include the order level:
+
+```{r unused-example}
+comm2 <- cbind(example_comm[, 1:20],
+               Gobius_nigerr = 1L,
+               order_Perciformes = 1L)
+mrca_completion(comm2, example_taxo, example_phylo, verbose = FALSE)$unused
+```
+
+BEs assigned to order are not used by default: add `"order"` to `taxo_lvl` to
+use them (see section 5).
+
+## 3. Phylogenetic metrics
+
+The metric functions complete the communities, then compute the metric on each
+completed community. Always give them the raw community matrix, not the
+completed one.
+
+```{r metrics}
+pd   <- mrPD(example_comm, example_taxo, example_phylo, verbose = FALSE)
+mpd  <- mrMPD(example_comm, example_taxo, example_phylo, verbose = FALSE)
+mntd <- mrMNTD(example_comm, example_taxo, example_phylo, verbose = FALSE)
+head(pd)
+```
+
+| Function | Metric |
+| --- | --- |
+| `mrPD()` | Faith's Phylogenetic Diversity |
+| `mrMPD()` | Mean Pairwise Distance |
+| `mrMNTD()` | Mean Nearest Taxon Distance |
+| `mrPSV()` | Phylogenetic Species Variability |
+| `mrVPD()` | Variance of the Pairwise Distances |
+| `mrPE()` | Phylogenetic Endemism (needs the packages phyloregion and Matrix) |
+
+MPD, MNTD and PSV need at least 2 species and VPD at least 3: they are `NA`
+for smaller communities. Use `return_completed = TRUE` to also get the
+completed matrix.
+
+## 4. Standardised effect sizes
+
+Phylogenetic metrics such as PD depend strongly on the number of species in the community.
+Standardised effect sizes (SES) compare the observed value with the values 
+expected under a null model: SES = (observed - mean of the null values) / standard
+deviation of the null values. For PD, MPD, MNTD and PSV, negative values indicate
+communities more closely related than expected (phylogenetic clustering), positive 
+values communities more distantly related than expected (overdispersion).
+
+```{r ses}
+set.seed(1)
+ses_pd <- mrsesPD(example_comm, example_taxo, example_phylo,
+                  n_sim = 19, swap_iterations = 1000, verbose = FALSE)
+head(ses_pd[, c("community", "n_completed", "PD", "sesPD", "obs_p")])
+```
+
+`n_sim = 19` keeps this vignette fast. For an analysis, use the default
+(`n_sim = 999`) or more, and call `set.seed()` beforehand for reproducible
+results.
+
+`obs_p` is the quantile of the observed value among the null values: values
+below 0.025 (or above 0.975) indicate a value lower (or higher) than expected
+in a two-sided test at 5 %.
+
+```{r ses-plot, fig.width = 6, fig.height = 4}
+plot(ses_pd$n_total, ses_pd$sesPD,
+     xlab = "BEs assigned to species and partially assigned (n_total)", ylab = "SES of PD")
+abline(h = c(-1.96, 0, 1.96), lty = c(2, 1, 2), col = "grey50")
+```
+Note: with the swap models and "richness", the null communities keep the number
+of species (`n_species`) and of partially assigned taxa (`n_partial`) of each 
+community, and therefore `n_total`, but not `n_completed`, which varies with the
+completion of each null community. The SES are therefore conditioned on `n_total`.
+
+`mrsesMPD()`, `mrsesMNTD()`, `mrsesPSV()` and `mrsesVPD()` work in the same
+way.
+
+### Null models
+
+The argument `null_model` chooses how the communities are randomised:
+
+| `null_model` | Keeps the number of BEs of each community | Keeps the frequency of each BE  within the community matrix|
+| --- | --- | --- |
+| `"independentswap"` (default) | yes | yes |
+| `"trialswap"` | yes | yes |
+| `"frequency"` | no | yes |
+| `"richness"` | yes | no |
+
+`"trialswap"` counts every swap trial, successful or not: it needs more
+iterations than `"independentswap"`, but each one is cheaper.
+`swap_iterations` is not used by `"frequency"` and `"richness"`.
+
+```{r ses-richness}
+set.seed(1)
+ses_rich <- mrsesPD(example_comm, example_taxo, example_phylo, n_sim = 19,
+                    null_model = "richness", verbose = FALSE)
+head(ses_rich[, c("community", "PD", "sesPD")])
+```
+
+
+## 5. Choosing the levels used
+
+`taxo_lvl` sets the levels of the partially assigned BEs used, by default
+`c("genus", "family", "complex")`. Set this argument according to how reliable 
+the assignments are at each taxonomic level. BEs assigned to coarse levels are 
+rarely added, as their clade is usually already represented, but when they are, 
+they add a long lineage and weigh heavily on the metric.
+
+Note: the reliability of the assignments should be assessed in terms of 
+phylogenetic accuracy (whether the true species lies in the MRCA clade of the 
+assigned taxon), not taxonomic accuracy (whether the assigned taxon is correct).
+See the article introducing mrPD (in preparation) for details.
+
+```{r taxo-lvl}
+pd_genus <- mrPD(example_comm, example_taxo, example_phylo,
+                 taxo_lvl = c("genus", "complex"), verbose = FALSE)
+summary(pd$PD - pd_genus$PD)
+```
+
+## 6. Summary
+
+1. Check the names of your BEs and look at `mrca_completion()$unused`.
+2. Check that the tree is ultrametric.
+3. Compute the metrics on the raw community matrix.
+4. Compute the SES with enough randomisations (`n_sim` >= 999), after
+   `set.seed()` for reproducibility.

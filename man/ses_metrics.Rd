@@ -139,7 +139,7 @@ If \code{return_completed = FALSE}, a data frame with one row per
 These functions complete the community matrix with \code{\link{mrca_completion}},
 compute a phylogenetic metric for each completed community (see
 \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-null model produced with \code{randomizeMatrix} of \pkg{picante} (Kembel et al, 2010):
+null model produced with \code{randomizeMatrix} of \pkg{picante} (Kembel et al. 2010):
 \describe{
   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
   \item{\code{mrsesMPD()}}{mean pairwise distance;}

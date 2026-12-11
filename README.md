@@ -81,6 +81,8 @@ All the functions take three objects:
 See `?mrPD_input_format` for the details and `?mrPD_glossary` for the terms
 used in the package.
 
+See `vignette("mrPD")` to get started and `vignette("method")` for the method.
+
 ## Example
 
 The example data set holds 50 simulated communities of Mediterranean fishes

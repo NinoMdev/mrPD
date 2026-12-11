@@ -1,0 +1,235 @@
+---
+title: "The mrPD method"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{The mrPD method}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This vignette explains how mrPD is computed, from the completion of communities 
+of mixed taxonomic resolution to the design of the null models. For a first analysis, see
+`vignette("mrPD", package = "mrPD")`. The method is described in full in the
+article introducing mrPD (in preparation).
+
+```{r load}
+library(mrPD)
+```
+
+## The problem
+
+Automated species identifications from eDNA metabarcoding data, images or sounds
+generate biological entities (BEs) that cannot be assigned to a species. This is 
+due to incomplete reference databases and to the difficulty of disciminating species
+from images, sound or DNA data only.
+Those BEs are then assigned to a taxonomic level such as genus, family, or order;
+or a list of candidate species.
+
+Classical phylogenetic metrics need species, i.e. tips of a tree. The two simple
+solutions are both biased:
+
+* **dropping the partially assigned BEs** removes lineages that are present,
+  and underestimates diversity, the more so as the reference database is
+  incomplete. This biases results against under-studied regions such as the 
+  tropics, which are are often conservation priorities.
+* **adding a random species for every partially assigned BE** adds a different lineage 
+  depending on the species randomly added for the BE, biasing phylogenetic metrics. 
+
+
+mrPD adds a species for a partially assigned BE only when its full lineage is not
+already represented in the community, i.e. its most recent common ancestor (MRCA) clade 
+does not contain species from the community.
+
+```{r figure, echo = FALSE, out.width = "100%", fig.cap = "Overview of the mrPD method: observed matrix (1), MRCA completion (2), completed matrix (3) on which the metrics are computed; for the SES (4), null matrices (1') are generated from observed matrix, then completed in the same way (2', 3'). This generates a null distribution of the metric, which is used to compute an SES."}
+knitr::include_graphics("mrPD_method.jpg")
+```
+
+## MRCA completion
+
+For each community:
+
+1. The taxon of each partially assigned BE is located in the tree by the clade
+   of the most recent common ancestor (MRCA) of its species: the **MRCA
+   clade**.
+2. The taxa are taken from the smallest MRCA clade to the largest (ties: genus and complexes, then family, then order).
+3. The representative species of a taxon (by convention its first species in the taxonomy) 
+   is added to the community if no species of the community, detected or already 
+   added, belongs to its MRCA clade. is added to the     community if no species
+   of the community, detected or already added, belongs to its MRCA
+   clade. Otherwise, the taxon is already represented and nothing is added.
+
+The metrics are then computed on the completed community: the species assigned
+to species and the species added from MRCA completion.
+
+### A small example
+
+Six species of two families:
+
+```{r toy-data}
+tree <- ape::read.tree(text = paste0(
+  "(((Gobius_niger:1,Gobius_paganellus:1):1,Pomatoschistus_minutus:2):2,",
+  "((Sparus_aurata:1,Diplodus_sargus:1):1,Diplodus_vulgaris:2):2);"))
+taxo <- data.frame(
+  species = tree$tip.label,
+  genus   = c("Gobius", "Gobius", "Pomatoschistus", "Sparus", "Diplodus",
+              "Diplodus"),
+  family  = c(rep("Gobiidae", 3), rep("Sparidae", 3)),
+  order   = c(rep("Gobiiformes", 3), rep("Spariformes", 3)))
+```
+
+```{r toy-tree, echo = FALSE, fig.width = 6, fig.height = 3.5}
+op <- par(mar = c(1, 1, 1, 1))
+plot(tree, label.offset = 0.1, x.lim = 6.5)
+ape::nodelabels(c("Gobiidae", "Gobius", "Sparidae = MRCA of Diplodus"),
+                node = c(8, 9, 10), adj = c(-0.05, -0.5), frame = "none",
+                cex = 0.8, col = "grey30")
+par(op)
+```
+
+The genus *Diplodus* is not monophyletic in this tree: its MRCA clade also
+holds *Sparus aurata*, and is the same as the clade of the family Sparidae.
+
+Three communities:
+
+```{r toy-comm}
+comm <- matrix(c(1, 1, 1, 0, 0, 0, 0,
+                 0, 0, 0, 1, 1, 0, 0,
+                 0, 0, 0, 0, 0, 1, 1), nrow = 3, byrow = TRUE,
+               dimnames = list(paste0("site", 1:3),
+                               c("Pomatoschistus_minutus", "genus_Gobius",
+                                 "family_Gobiidae", "genus_Diplodus",
+                                 "family_Sparidae",
+                                 "complex_Sparus_aurata_Diplodus_vulgaris",
+                                 "Gobius_niger")))
+comm
+```
+
+```{r toy-completion}
+res <- mrca_completion(comm, taxo, tree, verbose = FALSE)
+res$added
+res$counts
+```
+
+* `site1`: the MRCA clade of *Gobius* (*G. niger*, *G. paganellus*) holds no
+  species of the community, so *Gobius* is added, represented by
+  *Gobius niger*. The family Gobiidae is then already represented, by
+  *Pomatoschistus minutus* and by the species just added: it is not added.
+* `site2`: *Diplodus* and Sparidae have the same MRCA clade. *Diplodus*
+  comes first (genus before family) and is added; Sparidae is then represented
+  and not added. Adding both would count the same lineage twice.
+* `site3`: the MRCA clade of the list of candidate species 
+  Sparus aurata / Diplodus vulgaris holds D. vulgaris, D. sargus and S. aurata, 
+  but no species of the community, so the list is added.
+
+```{r toy-pd}
+mrPD(comm, taxo, tree, verbose = FALSE)[, c("community", "n_completed", "PD")]
+```
+
+### Why the tree must be ultrametric
+
+In an ultrametric tree, all the species of a clade are at the same
+distance from the root and from the species outside the clade: the PD, MPD,
+MNTD, PSV and VPD of a community do not depend on which species of the MRCA clade of the taxon is
+added. In a tree that is not ultrametric, they do. Phylogenetic endemism (PE)
+is the exception: it depends on the branches shared between communities, and
+therefore on the representative species, even in an ultrametric tree. On simulated 
+data, adding partially assigned BEs was still better than not adding them, but you 
+should keep in mind that it is not as optimal as for PD, MPD, MNTD, PSV and VPD metrics.
+
+### Levels used
+
+The argument `taxo_lvl` sets which levels of partially assigned BEs are used
+(by default genus, family and complexes). BEs of the other levels, species
+absent from the tree and taxa absent from the taxonomy are not used, and are
+listed by `mrca_completion()` in `unused`.
+
+## Effect of the completion
+
+On the example data set, compare the PD of the completed communities with the
+PD computed on the species alone (partially assigned BEs dropped):
+
+```{r compare, fig.width = 5, fig.height = 5}
+is_sp <- !grepl("^(genus|family|order|complex)_", colnames(example_comm))
+pd_sp <- mrPD(example_comm[, is_sp], example_taxo, example_phylo,
+              verbose = FALSE)$PD
+pd_mr <- mrPD(example_comm, example_taxo, example_phylo, verbose = FALSE)$PD
+summary(pd_mr / pd_sp)
+plot(pd_sp, pd_mr, xlab = "PD of the species alone",
+     ylab = "PD of the completed communities")
+abline(0, 1, lty = 2)
+```
+
+Dropping the partially assigned BEs underestimates PD, and not by the same
+amount in every community: it depends on the number and on the position in the
+tree of the lineages that could not be assigned to species. Using simulated
+communities, the article introducing MRCA completion (in preparation) showed 
+that, for every metric implemented in mrPD (raw and standardised), including 
+the partially assigned BEs gave more accurate estimates than the classical 
+approach, which uses only the BEs assigned to species.
+
+
+## Standardised effect sizes
+
+The SES of a metric compares its observed value with its values in null
+communities. The null communities must be built with the same constraints as
+the observed ones, and include the mixed resolution: a null community must hold
+partially assigned BEs, and be completed in the same way.
+
+mrPD therefore splits the community matrix into two blocks:
+
+* the **species block**: communities x BEs assigned to species;
+* the **partial block**: communities x partially assigned BEs (only the
+  levels of `taxo_lvl`).
+
+The two blocks are randomised independently, with the null model chosen by
+`null_model` (`randomizeMatrix()` of picante). Each null community is then
+completed by MRCA completion, and the metric computed. Randomising the two
+blocks independently keeps, in each null community, the mixture of species and
+of partially assigned taxa of the observed community: a species is never
+replaced by a genus, or the reverse.
+
+The functions must be given the raw community matrix and not the completed ones:
+the null model should randomise all the partially assigned BEs, including those not 
+added to the completed observed community.
+
+### Null models
+
+In each block:
+
+* `"independentswap"` (default) and `"trialswap"` keep the number of BEs of
+  each community and the frequency of each BE, by swapping 2 x 2
+  checkerboards (Gotelli 2000; Miklos and Podani 2004). `"independentswap"`
+  makes `swap_iterations` successful swaps; `"trialswap"` makes
+  `swap_iterations` trials, successful or not, and needs more iterations;
+* `"richness"` keeps the number of BEs of each community: the presences of a
+  community are permuted among the BEs, all equally likely;
+* `"frequency"` keeps the frequency of each BE: its presences are permuted
+  among the communities, whose number of BEs then varies.
+
+With a swap model, a block in which no swap is possible (e.g. all the
+communities hold the same partially assigned BEs) is kept as observed, with a
+warning.
+
+```{r ses, fig.width = 5, fig.height = 4}
+set.seed(1)
+ses <- mrsesPD(example_comm, example_taxo, example_phylo, n_sim = 19,
+               swap_iterations = 1000, verbose = FALSE)
+hist(ses$sesPD, main = "", xlab = "SES of PD")
+```
+
+`n_sim = 19` keeps this vignette fast; use 999 or more for a more accurate null modelling.
+
+## References
+
+Gotelli, N.J. (2000) Null model analysis of species co-occurrence patterns.
+*Ecology* 81, 2606-2621.
+
+Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
+integrating phylogenies and ecology. *Bioinformatics* 26, 1463-1464.
+
+Miklos, I. and Podani, J. (2004) Randomization of presence-absence matrices:
+comments and new algorithms. *Ecology* 85, 86-92.
