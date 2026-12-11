@@ -134,7 +134,7 @@ need_package <- function(pkg, fun) {
 #'     2010; \code{entropart::PhyloDiversity}), on the whole tree.}
 #' }
 #' MPD, MNTD and PSV need at least 2 species and VPD at least 3 (\code{NA}
-#' otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the picante package (Kembel et al. 2010).
+#' otherwise). mrMPD, mrMNTD, mrPSV use the corresponding function in the \pkg{picante} package (Kembel et al. 2010).
 #' \code{mrPE()} needs the packages \pkg{phyloregion} and \pkg{Matrix},
 #' \code{mrHill()} the package \pkg{entropart}.
 #' The tree should be ultrametric (see \code{\link{mrPD_input_format}}). If it is
@@ -146,7 +146,7 @@ need_package <- function(pkg, fun) {
 #' @param include_root Logical. If \code{TRUE} (default), the PD includes the
 #'   branches from the root of the tree to the MRCA of the community.
 #' @param q Numeric vector of distinct orders of the Hill numbers.
-#' @param n_cores Number of cores used internally by \pkg{entropart}. Default: getOption("mc.cores", 2L) 
+#' @param n_cores Number of cores used internally by \pkg{entropart}. Default: \code{getOption("mc.cores", 2L)}
 #' 
 #' @param return_completed Logical. If \code{TRUE}, the completed community matrix
 #'   is also returned (see \code{\link{mrca_completion}}).
@@ -278,7 +278,7 @@ mrPE <- function(commu_mat, taxo_df, tree,
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
   U  <- sort(unique(unlist(pc$sets)))
   P  <- presence_tips(pc$sets, U, pc$tree, pc$ids)
-  pe <- phyloregion::phylo_endemism(Matrix::Matrix(P, sparse = TRUE), pc$tree) # using sparse matrix to reduce memmory usage
+  pe <- phyloregion::phylo_endemism(Matrix::Matrix(P, sparse = TRUE), pc$tree) # using sparse matrix to reduce memory usage
   metric_result(pc, list(PE = as.numeric(pe[pc$ids])), return_completed)
 }
 
@@ -294,8 +294,8 @@ mrHill <- function(commu_mat, taxo_df, tree,
   if (!is.numeric(q) || !length(q) || anyNA(q) || any(!is.finite(q)) || anyDuplicated(q))
     stop("'q' must be a numeric vector of distinct, finite orders.", call. = FALSE)
   pc <- prepare_completion(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_tol, verbose)
-  ## preprocessing tree :
-  ## Preprocess.Tree does not have tolerance regarding ultrametrism of the tree :
+  ## preprocessing tree:
+  ## Preprocess.Tree does not have tolerance regarding ultrametrism of the tree:
   ## we force it as ultrametric (error if departure from ultrametrism is higher than  ultrametric_tol).
   pp <- entropart::Preprocess.Tree(make_ultrametric(pc$tree, ultrametric_tol)) 
 
@@ -303,7 +303,7 @@ mrHill <- function(commu_mat, taxo_df, tree,
   # on windows, forcing n_cores = 1 as fork process does not exist on windows. 
   if (.Platform$OS.type == "windows") n_cores <- 1L
   old <- options(mc.cores = n_cores) # keeping the old n_cores optipns
-  on.exit(options(old), add = TRUE)  # restores the option mc.cores on exist
+  on.exit(options(old), add = TRUE)  # restores the option mc.cores on exit
 
   lab <- pc$tree$tip.label
   out <- vapply(pc$sets, function(s) { # compute hills for each community

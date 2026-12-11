@@ -16,7 +16,7 @@ complete_mrca <- function(S_pos, cand, taxa) {
   cur   <- S_pos
   added <- integer(0)
   for (g in cand) {
-    if (any(cur >= taxa$lo[g] & cur <= taxa$hi[g])) next    # MRCA clade already covered : don't add species
+    if (any(cur >= taxa$lo[g] & cur <= taxa$hi[g])) next    # MRCA clade already covered: don't add species
     added <- c(added, g)
     cur   <- c(cur, taxa$rep_pos[g])
   }
@@ -130,7 +130,7 @@ prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_t
   is_sp  <- !is.na(pb$sp_tip)
   is_imp <- !is.na(pb$gid)
   
-  #for each community : 
+  #for each community: 
   # unique(): several BEs assigned to the same species or taxon count once
   sp_tips <- lapply(seq_len(K), function(k) unique(pb$sp_tip[is_sp & pres[k, ]]))
   cand    <- lapply(seq_len(K), function(k) unique(pb$gid[is_imp & pres[k, ]]))
@@ -211,7 +211,7 @@ prepare_completion <- function(commu_mat, taxo_df, tree, taxo_lvl, ultrametric_t
 #'   BEs and created complexes.
 #' @return A list with elements:
 #'   \describe{
-#'     \item{matrix}{integer matrix of communities, containing :
+#'     \item{matrix}{integer matrix of communities, containing:
 #'       BEs assigned to species (named \code{Genus_species}) and added
 #'       BEs (named \code{genus_Genus}, \code{family_Family},
 #'       \code{order_Order} or \code{complex_XX}); only the BEs present in at least one community

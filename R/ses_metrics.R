@@ -17,7 +17,7 @@ presence_block <- function(col_list, cols) {
 #' A swap needs a 2 x 2 checkerboard: two rows i and j, a column present in i
 #' and absent from j, and a column present in j and absent from i. Without one
 #' (fewer than 2 rows or columns, empty or full block, nested rows), the
-#' independent swap of picante would never end.
+#' independent swap of \pkg{picante} would never end.
 #' @param B Integer presence matrix.
 #' @return Logical.
 #' @noRd
@@ -27,7 +27,7 @@ can_swap <- function(B) {
   any(A > 0 & t(A) > 0)
 }
 
-#' Randomise a presence block with picante (independent swap)
+#' Randomise a presence block with \pkg{picante} (independent swap)
 #'
 #' Blocks that cannot be swapped (see \code{can_swap}) are returned unchanged.
 #' @param swappable Output of \code{can_swap(B)}, computed once for all the
@@ -69,11 +69,11 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
   K   <- length(pc$ids)
   sp_all <- sort(unique(unlist(pc$sp_tips))) # bloc species
   tx_all <- sort(unique(unlist(pc$cand)))    # bloc partially assigned BEs
-  U      <- sort(unique(c(sp_all, pc$taxa$rep_tip[tx_all])))   # every tip a null community can hold : species + representative species of partially assigned BEs
+  U      <- sort(unique(c(sp_all, pc$taxa$rep_tip[tx_all])))   # every tip a null community can hold: species + representative species of partially assigned BEs
 
-  metric_fun <- switch(metric,  # metric to compute depending on metric arg : 
+  metric_fun <- switch(metric,  # metric to compute depending on metric arg: 
     PD   = function(sets) pd_of_sets(sets, pc$ti, include_root),
-    MPD  = , # fallthrough option of switch : same function than MNTD, with  different metric arg. 
+    MPD  = , # fallthrough option of switch: same function than MNTD, with  different metric arg. 
     MNTD = {
       dis <- tip_distances(pc$tree, U)
       function(sets) mpd_mntd(presence_tips(sets, U, pc$tree, pc$ids), dis, tolower(metric))
@@ -109,7 +109,7 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
     if (show_pb) utils::setTxtProgressBar(pb, b)
     metric_fun(complete_sets(S_r, c_r, pc$ti, pc$taxa)$sets) # mrca completion of null communities then compute metrics. 
   }, numeric(K)) # each repetition return one value per community
-  null <- matrix(null, nrow = K) # matrix of null metrics : row = community, column = repetitions. 
+  null <- matrix(null, nrow = K) # matrix of null metrics: row = community, column = repetitions. 
 
   # compute ses from null and observed metrics
   mu  <- apply(null, 1, function(x) mean(x[is.finite(x)]))
@@ -143,7 +143,7 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' These functions complete the community matrix with \code{\link{mrca_completion}},
 #' compute a phylogenetic metric for each completed community (see
 #' \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-#' null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante}( Kembel et al, 2010):
+#' null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante} (Kembel et al, 2010):
 #' \describe{
 #'   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
 #'   \item{\code{mrsesMPD()}}{mean pairwise distance;}

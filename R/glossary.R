@@ -44,7 +44,7 @@
 #'         metabarcoding studies.
 #'     }}
 #'   \item{Mixed-resolution community matrix}{Community matrix in which some
-#'     BEs are assigned to species and others only to a genus, a family or a
+#'     BEs are assigned to species and others only to a genus, family, order or a
 #'     complex of candidate species.}
 #'   \item{Partially assigned BE}{BE assigned above species level (genus,
 #'     family, order) or to a complex of candidate species.}

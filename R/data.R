@@ -51,7 +51,7 @@
 #'     \item{species}{species name, format \code{Genus_species};}
 #'     \item{genus}{genus of the species;}
 #'     \item{family}{family of the species;}
-#'     \item{order}{order of the species.}
+#'     \item{order}{order of the species;}
 #'     \item{class}{class of the species.}
 #'   }
 #' @source Taxonomy of the Mediterranean data set of the article introducing

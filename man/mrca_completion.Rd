@@ -45,7 +45,7 @@ BEs and created complexes.}
 \value{
 A list with elements:
   \describe{
-    \item{matrix}{integer matrix of communities, containing :
+    \item{matrix}{integer matrix of communities, containing:
       BEs assigned to species (named \code{Genus_species}) and added
       BEs (named \code{genus_Genus}, \code{family_Family},
       \code{order_Order} or \code{complex_XX}); only the BEs present in at least one community
