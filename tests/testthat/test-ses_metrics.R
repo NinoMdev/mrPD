@@ -57,14 +57,59 @@ test_that("mrsesMNTD() equals picante::ses.mntd() on species only", {
 
 # Properties of the null model, independent of the internals of picante
 
+test_that("mrsesPD() equals picante::ses.pd() with the other null models", {
+  skip_on_cran()
+  for (nm in c("trialswap", "frequency", "richness")) {
+    set.seed(3)
+    res <- mrsesPD(comm_species, taxo_test, tree_test, n_sim = n_sim, null_model = nm,
+                   swap_iterations = n_swap, verbose = FALSE)
+    set.seed(3)
+    ref <- picante::ses.pd(comm_species, tree_test, null.model = nm, runs = n_sim,
+                           iterations = n_swap, include.root = TRUE)
+    expect_equal(res$null_mean, ref$pd.rand.mean)
+    expect_equal(res$null_sd, ref$pd.rand.sd)
+    expect_equal(res$sesPD, ref$pd.obs.z)
+  }
+})
+
 test_that("the randomisation keeps the row and column sums of a block", {
   B <- (comm_species > 0) * 1L
   set.seed(10)
-  R <- mrPD:::randomize_block(B, n_swap, mrPD:::can_swap(B))
+  R <- mrPD:::randomize_block(B, "independentswap", n_swap, mrPD:::can_swap(B))
   expect_equal(rowSums(R), rowSums(B))      # richness of each community
   expect_equal(colSums(R), colSums(B))      # frequency of each species
   expect_true(all(R %in% c(0L, 1L)))
   expect_false(identical(R, B))             # the block was actually randomised
+})
+
+test_that("each null model keeps the sums it should keep", {
+  B <- (comm_species > 0) * 1L
+  set.seed(13)
+  R <- mrPD:::randomize_block(B, "trialswap", 1000, mrPD:::can_swap(B))
+  expect_equal(rowSums(R), rowSums(B))
+  expect_equal(colSums(R), colSums(B))
+  R <- mrPD:::randomize_block(B, "richness", n_swap, TRUE)
+  expect_equal(rowSums(R), rowSums(B))      # richness of each community
+  R <- mrPD:::randomize_block(B, "frequency", n_swap, TRUE)
+  expect_equal(colSums(R), colSums(B))      # frequency of each species
+})
+
+test_that("the null values are those of the raw metric on randomised matrices", {
+  # on species only, the null communities are the randomised community matrices
+  B <- (comm_species > 0) * 1L
+  for (nm in c("independentswap", "trialswap", "frequency", "richness")) {
+    set.seed(14)
+    res <- suppressWarnings(mrsesPD(comm_species, taxo_test, tree_test, n_sim = n_sim,
+                                    null_model = nm, swap_iterations = n_swap,
+                                    verbose = FALSE))
+    sw <- mrPD:::can_randomize(B, nm)
+    set.seed(14)
+    null <- vapply(seq_len(n_sim), function(i)
+      mrPD(mrPD:::randomize_block(B, nm, n_swap, sw), taxo_test, tree_test,
+           verbose = FALSE)$PD, numeric(nrow(B)))
+    expect_equal(res$null_mean, unname(rowMeans(null)))
+    expect_equal(res$null_sd, unname(apply(null, 1, stats::sd)))
+  }
 })
 
 test_that("the SES is computed from the null values on species only", {
@@ -107,7 +152,7 @@ test_that("the null values of PSV and VPD are those of the raw metric functions"
     B <- (comm_species > 0) * 1L
     set.seed(12)
     null <- vapply(seq_len(n_sim), function(i) {
-      R <- mrPD:::randomize_block(B, n_swap, mrPD:::can_swap(B))
+      R <- mrPD:::randomize_block(B, "independentswap", n_swap, mrPD:::can_swap(B))
       get(paste0("mr", m))(R, taxo_test, tree_test, verbose = FALSE)[[m]]
     }, numeric(nrow(B)))
     expect_equal(res$null_mean, unname(rowMeans(null)))
@@ -172,6 +217,22 @@ test_that("blocks with no possible swap are detected", {
   expect_true(mrPD:::can_swap(rbind(c(1L, 0L), c(0L, 1L))))                    # checkerboard
 })
 
+test_that("only the swap models need a checkerboard", {
+  full <- matrix(1L, 3, 3)
+  expect_false(mrPD:::can_randomize(full, "independentswap"))
+  expect_false(mrPD:::can_randomize(full, "trialswap"))
+  expect_true(mrPD:::can_randomize(full, "frequency"))
+  expect_true(mrPD:::can_randomize(full, "richness"))
+  expect_false(mrPD:::can_randomize(matrix(0L, 3, 0), "richness"))   # empty block
+  # a block that cannot be swapped gives no warning with frequency or richness
+  comm <- cbind(comm_species, genus_Gobius = 1, family_Sparidae = 1)
+  for (nm in c("frequency", "richness")) {
+    set.seed(9)
+    expect_no_warning(mrsesPD(comm, taxo_test, tree_test, n_sim = n_sim, null_model = nm,
+                              verbose = FALSE))
+  }
+})
+
 test_that("a block that cannot be swapped is kept, with a warning", {
   comm <- cbind(comm_species, genus_Gobius = 1, family_Sparidae = 1)
   set.seed(9)
@@ -194,4 +255,9 @@ test_that("invalid n_sim or swap_iterations give an error", {
                "n_sim")
   expect_error(mrsesPD(comm_species, taxo_test, tree_test, swap_iterations = 0,
                        verbose = FALSE), "swap_iterations")
+})
+
+test_that("an invalid null_model gives an error", {
+  expect_error(mrsesPD(comm_species, taxo_test, tree_test, null_model = "swap",
+                       verbose = FALSE), "should be one of")
 })

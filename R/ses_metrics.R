@@ -27,15 +27,35 @@ can_swap <- function(B) {
   any(A > 0 & t(A) > 0)
 }
 
-#' Randomise a presence block with \pkg{picante} (independent swap)
-#'
-#' Blocks that cannot be swapped (see \code{can_swap}) are returned unchanged.
-#' @param swappable Output of \code{can_swap(B)}, computed once for all the
-#'   randomisations.
+#' Null models of the SES
 #' @noRd
-randomize_block <- function(B, swap_iterations, swappable) {
+null_models <- c("independentswap", "trialswap", "frequency", "richness")
+
+#' Can a presence block be randomised by a null model?
+#'
+#' The swap models (\code{"independentswap"}, \code{"trialswap"}) need a
+#' checkerboard (see \code{can_swap}); \code{"frequency"} and
+#' \code{"richness"} only need a block holding at least one presence.
+#' @param null_model One of \code{null_models}.
+#' @return Logical.
+#' @noRd
+can_randomize <- function(B, null_model) {
+  if (null_model %in% c("independentswap", "trialswap")) can_swap(B)
+  else length(B) > 0 && sum(B) > 0
+}
+
+#' Randomise a presence block with \pkg{picante}
+#'
+#' Blocks that cannot be randomised (see \code{can_randomize}) are returned
+#' unchanged.
+#' @param null_model One of \code{null_models}, passed to
+#'   \code{picante::randomizeMatrix()}.
+#' @param swappable Output of \code{can_randomize(B, null_model)}, computed
+#'   once for all the randomisations.
+#' @noRd
+randomize_block <- function(B, null_model, swap_iterations, swappable) {
   if (!swappable) return(B)
-  picante::randomizeMatrix(B, null.model = "independentswap", iterations = swap_iterations)
+  picante::randomizeMatrix(B, null.model = null_model, iterations = swap_iterations)
 }
 
 #' Column ids present in each community (row) of a block
@@ -60,8 +80,10 @@ check_count <- function(x, name, min) {
 #' community is completed by MRCA completion.
 #' @param metric "PD", "MPD", "MNTD", "PSV" or "VPD".
 #' @noRd
-ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_iterations,
-                       include_root, ultrametric_tol, verbose, return_completed) {
+ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, null_model,
+                       swap_iterations, include_root, ultrametric_tol, verbose,
+                       return_completed) {
+  null_model      <- match.arg(null_model, null_models)
   n_sim           <- check_count(n_sim, "n_sim", 2)
   swap_iterations <- check_count(swap_iterations, "swap_iterations", 1)
   check_flag(include_root, "include_root")
@@ -92,9 +114,10 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
   Bs  <- presence_block(pc$sp_tips, sp_all)
   Bt  <- presence_block(pc$cand, tx_all)
   
-  # blocks that cannot be swapped are kept as observed (picante would never end)
-  sw_s <- can_swap(Bs)
-  sw_t <- can_swap(Bt)
+  # blocks that cannot be randomised are kept as observed (the independent swap
+  # of picante would never end)
+  sw_s <- can_randomize(Bs, null_model)
+  sw_t <- can_randomize(Bt, null_model)
   if (K >= 2 && !sw_s && sum(Bs) > 0)
     warning("The species assigned to species cannot be randomised (no two communities ",
             "differ in opposite ways): they are kept as observed in the null communities.",
@@ -105,15 +128,15 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
             call. = FALSE)
   
   show_pb <- verbose && interactive()
-  if (verbose) message("Null model: ", n_sim, " randomisations...")
+  if (verbose) message("Null model (", null_model, "): ", n_sim, " randomisations...")
   if (show_pb) {
     pb <- utils::txtProgressBar(min = 0, max = n_sim, style = 3)
     on.exit(close(pb), add = TRUE)
   }
   null <- vapply(seq_len(n_sim), function(b) { # randomize and compute n_sim times the observed metric
     # randomize blocks, then turns each matrix in list of species (inverse of presence_bloc)
-    S_r  <- block_lists(randomize_block(Bs, swap_iterations, sw_s), sp_all)
-    c_r  <- block_lists(randomize_block(Bt, swap_iterations, sw_t), tx_all)
+    S_r  <- block_lists(randomize_block(Bs, null_model, swap_iterations, sw_s), sp_all)
+    c_r  <- block_lists(randomize_block(Bt, null_model, swap_iterations, sw_t), tx_all)
     if (show_pb) utils::setTxtProgressBar(pb, b)
     metric_fun(complete_sets(S_r, c_r, pc$ti, pc$taxa)$sets) # mrca completion of null communities then compute metrics. 
   }, numeric(K)) # each repetition return one value per community
@@ -151,7 +174,7 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' These functions complete the community matrix with \code{\link{mrca_completion}},
 #' compute a phylogenetic metric for each completed community (see
 #' \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-#' null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante} (Kembel et al, 2010):
+#' null model produced with \code{randomizeMatrix} of \pkg{picante} (Kembel et al, 2010):
 #' \describe{
 #'   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
 #'   \item{\code{mrsesMPD()}}{mean pairwise distance;}
@@ -162,28 +185,49 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' Null model: the block of the species assigned to species (communities x
 #' species) and the block of the partially assigned taxa (communities x taxa,
 #' only the levels of \code{taxo_lvl}) are
-#' randomised independently with the independent swap algorithm
-#' (\code{randomizeMatrix} of  \pkg{picante}), which keeps the number of species and
-#' of partially assigned BEs of each community and the frequency of each BE (assigned to species or partially assigned to taxon or list of species). Each
+#' randomised independently with the algorithm chosen by \code{null_model}
+#' (\code{randomizeMatrix} of \pkg{picante}). In each block, it keeps:
+#' \describe{
+#'   \item{\code{"independentswap"} (default)}{the number of BEs of each
+#'     community and the frequency of each BE: \code{swap_iterations} successful
+#'     swaps of 2 x 2 checkerboards (Gotelli, 2000);}
+#'   \item{\code{"trialswap"}}{the same, with \code{swap_iterations} swap
+#'     trials, successful or not (Miklos and Podani, 2004). Many trials fail:
+#'     use more iterations than with \code{"independentswap"}. Faster for large
+#'     matrices;}
+#'   \item{\code{"frequency"}}{the frequency of each BE only: the presences of
+#'     each BE are permuted among the communities, whose number of BEs varies;}
+#'   \item{\code{"richness"}}{the number of BEs of each community only: the
+#'     presences of each community are permuted among the BEs, all equally
+#'     likely.}
+#' }
+#' The BEs are the species in the first block and the partially assigned BEs
+#' in the second one. Each
 #' null community is then completed by MRCA completion, and the metric computed.
 #' SES = (observed - mean of the null values) / standard deviation of the null
 #' values. Use \code{\link{set.seed}} beforehand for reproducible results.
 #' 
-#' A block in which no swap is possible (no two communities differ in opposite
-#' ways, e.g. all the communities hold the same partially assigned BEs) is kept
-#' as observed, with a warning. Communities whose null values have no variance
+#' With a swap model, a block in which no swap is possible (no two communities
+#' differ in opposite ways, e.g. all the communities hold the same partially
+#' assigned BEs) is kept as observed, with a warning. Communities whose null values have no variance
 #' get an SES of \code{NA}, with a warning. As for the observed values (see
 #' \code{\link{raw_metrics}}), MPD, MNTD and PSV need at least 2 species and VPD
 #' at least 3: a null community with fewer species gives \code{NA}, which is
 #' left out of the null values.
 #'
-#' Computing time grows with \code{n_sim} x \code{swap_iterations}; with the
-#' default values, expect several minutes on large data sets. A progress bar is
+#' With the swap models, computing time grows with \code{n_sim} x
+#' \code{swap_iterations}; with the default values, expect several minutes on
+#' large data sets. A progress bar is
 #' shown in interactive sessions when \code{verbose = TRUE}.
 #'
 #' @inheritParams raw_metrics
 #' @param n_sim Number of null communities.
-#' @param swap_iterations Number of swaps of each randomisation.
+#' @param null_model Null model: \code{"independentswap"} (default),
+#'   \code{"trialswap"}, \code{"frequency"} or \code{"richness"} (see
+#'   Details).
+#' @param swap_iterations Number of swaps (\code{"independentswap"}) or of swap
+#'   trials (\code{"trialswap"}) of each randomisation. Not used by
+#'   \code{"frequency"} and \code{"richness"}.
 #' @return If \code{return_completed = FALSE}, a data frame with one row per
 #'   community: \code{community}, \code{n_total}, \code{n_species},
 #'   \code{n_partial}, \code{n_added}, \code{n_not_added}, \code{n_completed}
@@ -208,6 +252,9 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
 #' integrating phylogenies and ecology. Bioinformatics 26, 1463-1464.
 #' \doi{10.1093/bioinformatics/btq166}
+#'
+#' Miklos, I. and Podani, J. (2004) Randomization of presence-absence matrices:
+#' comments and new algorithms. Ecology 85, 86-92. \doi{10.1890/03-0101}
 #' @examples
 #' tree <- ape::read.tree(text = paste0(
 #'   "(((Gobius_niger:1,Gobius_paganellus:1):1,Pomatoschistus_minutus:2):2,",
@@ -230,6 +277,9 @@ ses_metric <- function(commu_mat, taxo_df, tree, taxo_lvl, metric, n_sim, swap_i
 #' mrsesMNTD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 #' mrsesPSV(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 #' mrsesVPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+#' # other null models
+#' mrsesPD(comm, taxo, tree, n_sim = 19, null_model = "trialswap", swap_iterations = 1000)
+#' mrsesPD(comm, taxo, tree, n_sim = 19, null_model = "richness")
 #' @name ses_metrics
 NULL
 
@@ -237,53 +287,63 @@ NULL
 #' @export
 mrsesPD <- function(commu_mat, taxo_df, tree,
                     taxo_lvl = c("genus", "family", "complex"),
-                    n_sim = 999, swap_iterations = 2000,
+                    n_sim = 999,
+                    null_model = c("independentswap", "trialswap", "frequency", "richness"),
+                    swap_iterations = 2000,
                     include_root = TRUE, ultrametric_tol = .Machine$double.eps^0.5,
                     verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PD", n_sim, swap_iterations, include_root,
-             ultrametric_tol, verbose, return_completed)
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PD", n_sim, null_model, swap_iterations,
+             include_root, ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
 mrsesMPD <- function(commu_mat, taxo_df, tree,
                      taxo_lvl = c("genus", "family", "complex"),
-                     n_sim = 999, swap_iterations = 2000,
+                     n_sim = 999,
+                     null_model = c("independentswap", "trialswap", "frequency", "richness"),
+                     swap_iterations = 2000,
                      ultrametric_tol = .Machine$double.eps^0.5,
                      verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MPD", n_sim, swap_iterations, TRUE,
-             ultrametric_tol, verbose, return_completed)
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MPD", n_sim, null_model, swap_iterations,
+             TRUE, ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
 mrsesMNTD <- function(commu_mat, taxo_df, tree,
                       taxo_lvl = c("genus", "family", "complex"),
-                      n_sim = 999, swap_iterations = 2000,
+                      n_sim = 999,
+                      null_model = c("independentswap", "trialswap", "frequency", "richness"),
+                      swap_iterations = 2000,
                       ultrametric_tol = .Machine$double.eps^0.5,
                       verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MNTD", n_sim, swap_iterations, TRUE,
-             ultrametric_tol, verbose, return_completed)
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "MNTD", n_sim, null_model, swap_iterations,
+             TRUE, ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
 mrsesPSV <- function(commu_mat, taxo_df, tree,
                      taxo_lvl = c("genus", "family", "complex"),
-                     n_sim = 999, swap_iterations = 2000,
+                     n_sim = 999,
+                     null_model = c("independentswap", "trialswap", "frequency", "richness"),
+                     swap_iterations = 2000,
                      ultrametric_tol = .Machine$double.eps^0.5,
                      verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PSV", n_sim, swap_iterations, TRUE,
-             ultrametric_tol, verbose, return_completed)
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "PSV", n_sim, null_model, swap_iterations,
+             TRUE, ultrametric_tol, verbose, return_completed)
 }
 
 #' @rdname ses_metrics
 #' @export
 mrsesVPD <- function(commu_mat, taxo_df, tree,
                      taxo_lvl = c("genus", "family", "complex"),
-                     n_sim = 999, swap_iterations = 2000,
+                     n_sim = 999,
+                     null_model = c("independentswap", "trialswap", "frequency", "richness"),
+                     swap_iterations = 2000,
                      ultrametric_tol = .Machine$double.eps^0.5,
                      verbose = TRUE, return_completed = FALSE) {
-  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "VPD", n_sim, swap_iterations, TRUE,
-             ultrametric_tol, verbose, return_completed)
+  ses_metric(commu_mat, taxo_df, tree, taxo_lvl, "VPD", n_sim, null_model, swap_iterations,
+             TRUE, ultrametric_tol, verbose, return_completed)
 }

@@ -15,6 +15,7 @@ mrsesPD(
   tree,
   taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
+  null_model = c("independentswap", "trialswap", "frequency", "richness"),
   swap_iterations = 2000,
   include_root = TRUE,
   ultrametric_tol = .Machine$double.eps^0.5,
@@ -28,6 +29,7 @@ mrsesMPD(
   tree,
   taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
+  null_model = c("independentswap", "trialswap", "frequency", "richness"),
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
@@ -40,6 +42,7 @@ mrsesMNTD(
   tree,
   taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
+  null_model = c("independentswap", "trialswap", "frequency", "richness"),
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
@@ -52,6 +55,7 @@ mrsesPSV(
   tree,
   taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
+  null_model = c("independentswap", "trialswap", "frequency", "richness"),
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
@@ -64,6 +68,7 @@ mrsesVPD(
   tree,
   taxo_lvl = c("genus", "family", "complex"),
   n_sim = 999,
+  null_model = c("independentswap", "trialswap", "frequency", "richness"),
   swap_iterations = 2000,
   ultrametric_tol = .Machine$double.eps^0.5,
   verbose = TRUE,
@@ -91,7 +96,13 @@ other levels are reported in \code{unused}.}
 
 \item{n_sim}{Number of null communities.}
 
-\item{swap_iterations}{Number of swaps of each randomisation.}
+\item{null_model}{Null model: \code{"independentswap"} (default),
+\code{"trialswap"}, \code{"frequency"} or \code{"richness"} (see
+Details).}
+
+\item{swap_iterations}{Number of swaps (\code{"independentswap"}) or of swap
+trials (\code{"trialswap"}) of each randomisation. Not used by
+\code{"frequency"} and \code{"richness"}.}
 
 \item{include_root}{Logical. If \code{TRUE} (default), the PD includes the
 branches from the root of the tree to the MRCA of the community.}
@@ -128,7 +139,7 @@ If \code{return_completed = FALSE}, a data frame with one row per
 These functions complete the community matrix with \code{\link{mrca_completion}},
 compute a phylogenetic metric for each completed community (see
 \code{\link{raw_metrics}}) and its standardised effect size (SES) against a
-null model produced using the independent swap algorithm (Gotelli, 2000) as implemented in \pkg{picante} (Kembel et al, 2010):
+null model produced with \code{randomizeMatrix} of \pkg{picante} (Kembel et al, 2010):
 \describe{
   \item{\code{mrsesPD()}}{Faith's phylogenetic diversity;}
   \item{\code{mrsesMPD()}}{mean pairwise distance;}
@@ -139,24 +150,40 @@ null model produced using the independent swap algorithm (Gotelli, 2000) as impl
 Null model: the block of the species assigned to species (communities x
 species) and the block of the partially assigned taxa (communities x taxa,
 only the levels of \code{taxo_lvl}) are
-randomised independently with the independent swap algorithm
-(\code{randomizeMatrix} of  \pkg{picante}), which keeps the number of species and
-of partially assigned BEs of each community and the frequency of each BE (assigned to species or partially assigned to taxon or list of species). Each
+randomised independently with the algorithm chosen by \code{null_model}
+(\code{randomizeMatrix} of \pkg{picante}). In each block, it keeps:
+\describe{
+  \item{\code{"independentswap"} (default)}{the number of BEs of each
+    community and the frequency of each BE: \code{swap_iterations} successful
+    swaps of 2 x 2 checkerboards (Gotelli, 2000);}
+  \item{\code{"trialswap"}}{the same, with \code{swap_iterations} swap
+    trials, successful or not (Miklos and Podani, 2004). Many trials fail:
+    use more iterations than with \code{"independentswap"}. Faster for large
+    matrices;}
+  \item{\code{"frequency"}}{the frequency of each BE only: the presences of
+    each BE are permuted among the communities, whose number of BEs varies;}
+  \item{\code{"richness"}}{the number of BEs of each community only: the
+    presences of each community are permuted among the BEs, all equally
+    likely.}
+}
+The BEs are the species in the first block and the partially assigned BEs
+in the second one. Each
 null community is then completed by MRCA completion, and the metric computed.
 SES = (observed - mean of the null values) / standard deviation of the null
 values. Use \code{\link{set.seed}} beforehand for reproducible results.
 }
 \details{
-A block in which no swap is possible (no two communities differ in opposite
-ways, e.g. all the communities hold the same partially assigned BEs) is kept
-as observed, with a warning. Communities whose null values have no variance
+With a swap model, a block in which no swap is possible (no two communities
+differ in opposite ways, e.g. all the communities hold the same partially
+assigned BEs) is kept as observed, with a warning. Communities whose null values have no variance
 get an SES of \code{NA}, with a warning. As for the observed values (see
 \code{\link{raw_metrics}}), MPD, MNTD and PSV need at least 2 species and VPD
 at least 3: a null community with fewer species gives \code{NA}, which is
 left out of the null values.
 
-Computing time grows with \code{n_sim} x \code{swap_iterations}; with the
-default values, expect several minutes on large data sets. A progress bar is
+With the swap models, computing time grows with \code{n_sim} x
+\code{swap_iterations}; with the default values, expect several minutes on
+large data sets. A progress bar is
 shown in interactive sessions when \code{verbose = TRUE}.
 }
 \examples{
@@ -181,6 +208,9 @@ mrsesMPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 mrsesMNTD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 mrsesPSV(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
 mrsesVPD(comm, taxo, tree, n_sim = 19, swap_iterations = 100)
+# other null models
+mrsesPD(comm, taxo, tree, n_sim = 19, null_model = "trialswap", swap_iterations = 1000)
+mrsesPD(comm, taxo, tree, n_sim = 19, null_model = "richness")
 }
 \references{
 Gotelli, N.J. (2000) Null model analysis of species co-occurrence patterns.
@@ -189,4 +219,7 @@ Ecology 81, 2606-2621.
 Kembel, S.W., Cowan, P.D., Helmus, M.R., et al. (2010) Picante: R tools for
 integrating phylogenies and ecology. Bioinformatics 26, 1463-1464.
 \doi{10.1093/bioinformatics/btq166}
+
+Miklos, I. and Podani, J. (2004) Randomization of presence-absence matrices:
+comments and new algorithms. Ecology 85, 86-92. \doi{10.1890/03-0101}
 }
