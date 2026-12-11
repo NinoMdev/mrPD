@@ -7,10 +7,14 @@
 ## Test environments
 
 * local: Linux, R 4.4.2
+* local: Linux, R 4.4.2, without the suggested packages 'entropart' and 'phyloregion'
+  (the R-hub 'nosuggests' platform could not be used: the installation of the
+  dependency 'ape' failed on the R-hub server, before the package was checked).
 * win-builder: Windows, R-devel
 * mac builder: macOS (aarch64), R 4.6.1
 * GitHub Actions: ubuntu-latest (devel, release, oldrel-1), windows-latest (release),
   macos-latest (release)
+* R-hub: linux (R-devel), windows (R-devel), macos-arm64 (R-devel) 
 
 ## Notes for CRAN
 
