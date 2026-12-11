@@ -7,7 +7,7 @@
 
 mrPD computes phylogenetic diversity metrics of communities of mixed taxonomic
 resolution, in which some biological entities (BEs) are assigned to species and
-others only to a genus, a family or a list of candidate species. Such data
+others only to a genus, family, order or a list of candidate species. Such data
 typically come from environmental DNA metabarcoding or from automated
 identification.
 

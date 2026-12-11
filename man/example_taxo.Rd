@@ -10,7 +10,7 @@ A data frame with one row per species and 5 columns:
     \item{species}{species name, format \code{Genus_species};}
     \item{genus}{genus of the species;}
     \item{family}{family of the species;}
-    \item{order}{order of the species.}
+    \item{order}{order of the species;}
     \item{class}{class of the species.}
   }
 }
