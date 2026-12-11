@@ -3,7 +3,7 @@ Title: Phylogenetic Diversity of Mixed-Resolution Communities
 Version: 0.1.0
 Authors@R: c(person("Nino", "Molin", email = "nino.molinn@gmail.com",
                   role = c("aut", "cre")),person("David", "Mouillot", role = "ths"))
-Description: Computes phylogenetic diversity metrics of communities in which some biological entities could not be assigned to species. The community matrix is completed with representative species of the taxa whose most recent common ancestor (MRCA) clade is not covered by the species of the community (article in preparation).
+Description: Computes phylogenetic diversity metrics of communities in which some biological entities could not be assigned to species. The community matrix is completed with representative species of the taxa whose most recent common ancestor clade is not covered by the species of the community (article in preparation).
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.0.0)

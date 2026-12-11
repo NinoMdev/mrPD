@@ -3,6 +3,8 @@
 0 errors | 0 warnings | 1 note
 
 * This is a new submission.
+* 'clade' (possibly misspelled in DESCRIPTION) is a correct technical term
+  (a group of species descended from a common ancestor).
 
 ## Test environments
 
